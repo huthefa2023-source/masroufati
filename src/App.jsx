@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 import { useState, useEffect } from 'react';
 import EditableDropdown from './components/EditableDropdown';
 import ReportsView from './components/ReportsView';
@@ -111,10 +114,21 @@ export default function App() {
     localStorage.setItem('masroufati_debts_v1', JSON.stringify(debts));
   }, [debts]);
 
-  const exportBackup = () => {
-    const blob = new Blob([JSON.stringify({ accounts, incomeSources, expenseSources, transactions }, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `نسخة_مصروفاتي_${new Date().toISOString().slice(0, 10)}.json`; a.click();
-    showToast('تم حفظ النسخة الاحتياطية');
+  const exportBackup = async () => {
+    try {
+      const jsonStr = JSON.stringify({ accounts, debts, incomeSources, expenseSources, transactions }, null, 2);
+      const fileName = `masroufati_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      if (Capacitor.isNativePlatform()) {
+        const base64 = btoa(unescape(encodeURIComponent(jsonStr)));
+        const res = await Filesystem.writeFile({ path: fileName, data: base64, directory: Directory.Cache });
+        await Share.share({ title: 'نسخة احتياطية - مصروفاتي', url: res.uri });
+        showToast('اختر مكان حفظ أو مشاركة النسخة الاحتياطية');
+      } else {
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName; a.click();
+        showToast('تم حفظ النسخة الاحتياطية');
+      }
+    } catch { showToast('تعذر تصدير النسخة'); }
   };
 
   const importBackup = (e) => {
@@ -127,6 +141,7 @@ export default function App() {
         if (Array.isArray(d.incomeSources)) setIncomeSources(d.incomeSources);
         if (Array.isArray(d.expenseSources)) setExpenseSources(d.expenseSources);
         if (Array.isArray(d.transactions)) setTransactions(d.transactions);
+        if (Array.isArray(d.debts)) setDebts(d.debts);
         showToast('تم استعادة النسخة');
       } catch { showToast('ملف غير صالح'); }
     };
@@ -146,7 +161,7 @@ export default function App() {
           </div>
           <div className="top-actions">
             <button type="button" className="icon-pill" onClick={exportBackup}>حفظ نسخة</button>
-            <label className="icon-pill">استعادة<input type="file" accept=".json" onChange={importBackup} hidden /></label>
+            <label className="icon-pill">استعادة<input type="file" accept=".json,application/json,text/plain,*/*" onChange={importBackup} hidden /></label>
           </div>
         </div>
       </header>
@@ -164,8 +179,8 @@ export default function App() {
                   <div className="summary-pill"><span>العمليات</span><strong>{transactions.length}</strong></div>
                 </div>
                 <div className="quick-tiles">
-                  <button className="tile-btn tile-income" onClick={() => openNewTxModal('income')}><div className="tile-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></div><span>مصادر الدخل</span></button>
-                  <button className="tile-btn tile-expense" onClick={() => openNewTxModal('expense')}><div className="tile-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></div><span>مصادر الخرج</span></button>
+                  <button className="tile-btn tile-income" onClick={() => openNewTxModal('income')}><div className="tile-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></div><span>تسجيل دخل</span></button>
+                  <button className="tile-btn tile-expense" onClick={() => openNewTxModal('expense')}><div className="tile-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></div><span>تسجيل خرج</span></button>
                   <button className="tile-btn tile-account" onClick={openNewAccountModal}><div className="tile-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></div><span>إضافة حساب</span></button>
                 </div>
                 <section className="card">

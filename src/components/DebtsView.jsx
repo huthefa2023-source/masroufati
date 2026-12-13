@@ -34,6 +34,7 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
   const [payDebt, setPayDebt] = useState(null);
   const [payAmt, setPayAmt] = useState('');
   const [payNote, setPayNote] = useState('');
+  const [notifyPay, setNotifyPay] = useState(true);
   const [form, setForm] = useState({
     person: '', phone: '', amount: '', currency: currencies[0] || 'ريال يمني (YER)',
     date: todayStr(), dueDate: '', notes: ''
@@ -108,11 +109,16 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
     e.preventDefault();
     const amt = parseFloat(payAmt);
     if (!payDebt || isNaN(amt) || amt <= 0) return;
-    setDebts(debts.map((d) => {
-      if (d.id !== payDebt.id) return d;
-      const newPaid = Math.min(Number(d.amount), Number(d.paid || 0) + amt);
-      return { ...d, paid: newPaid, payments: [...(d.payments || []), { id: Date.now().toString(), amount: amt, date: todayStr(), note: payNote }] };
-    }));
+    const newPaid = Math.min(Number(payDebt.amount), Number(payDebt.paid || 0) + amt);
+    const newRem = Math.max(0, Number(payDebt.amount) - newPaid);
+    setDebts(debts.map((d) => d.id !== payDebt.id ? d : { ...d, paid: newPaid, payments: [...(d.payments || []), { id: Date.now().toString(), amount: amt, date: todayStr(), note: payNote }] }));
+    if (notifyPay) {
+      const msg = payDebt.direction === 'for_me'
+        ? `شكراً جزيلاً ${payDebt.person}، تم استلام مبلغ ${fmt(amt)} ${payDebt.currency} سداداً من الدين.${newRem === 0 ? ' تم سداد كامل المبلغ، جزاك الله خيراً!' : ` المتبقي: ${fmt(newRem)} ${payDebt.currency}.`}`
+        : `مرحباً ${payDebt.person}، تم سداد مبلغ ${fmt(amt)} ${payDebt.currency} من الدين المستحق لكم، وشكراً جزيلاً لتعاونكم.${newRem === 0 ? ' تم السداد بالكامل.' : ` المتبقي: ${fmt(newRem)} ${payDebt.currency}.`}`;
+      const phone = (payDebt.phone || '').replace(/[^0-9]/g, '');
+      window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
     setPayDebt(null); setPayAmt(''); setPayNote('');
   };
 
@@ -148,6 +154,7 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
           <h3 className="form-title">تسجيل سداد / تحصيل ({payDebt.person})</h3>
           <div className="field"><label>المبلغ المدفوع</label><input type="number" step="any" required value={payAmt} onChange={(e) => setPayAmt(e.target.value)} /></div>
           <div className="field"><label>ملاحظة (اختياري)</label><input value={payNote} onChange={(e) => setPayNote(e.target.value)} placeholder="دفعة جزئية / سداد كامل" /></div>
+          <label className="notify-check"><input type="checkbox" checked={notifyPay} onChange={(e) => setNotifyPay(e.target.checked)} /><span>إرسال رسالة شكر عبر واتساب بعد السداد</span></label>
           <button type="submit" className="full-submit-btn btn-income">تأكيد السداد</button>
         </form>
       </div>
