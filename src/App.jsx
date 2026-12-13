@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import EditableDropdown from './components/EditableDropdown';
 import ReportsView from './components/ReportsView';
 import AboutView from './components/AboutView';
+import DebtsView from './components/DebtsView';
 import './App.css';
 
 const DEFAULT_CURRENCIES = ['ريال يمني (YER)', 'ريال سعودي (SAR)', 'دولار (USD)', 'درهم (AED)'];
@@ -213,6 +214,7 @@ export default function App() {
           </main>
         )}
         {activeTab === 'reports' && <ReportsView accounts={accounts} reportAccountId={reportAccountId} setReportAccountId={setReportAccountId} onEditAccount={openEditAccountModal} onDeleteAccount={(id) => setConfirmDialog({ message: 'حذف الحساب وكل عملياته؟', onConfirm: () => { const rem = accounts.filter((a) => a.id !== id); setAccounts(rem); setTransactions(transactions.filter((t) => t.accountId !== id)); setReportAccountId(rem[0]?.id || ''); setConfirmDialog(null); showToast('تم الحذف'); } })} onEditTx={openEditTxModal} onDeleteTx={(id) => setConfirmDialog({ message: 'حذف هذه العملية؟', onConfirm: () => { setTransactions(transactions.filter((t) => t.id !== id)); setConfirmDialog(null); showToast('تم الحذف'); } })} showToast={showToast} getAccountStats={getAccountStats} />}
+        {activeTab === 'debts' && <DebtsView debts={debts} setDebts={setDebts} currencies={currencies} setCurrencies={setCurrencies} />}
         {activeTab === 'about' && <AboutView />}
       </div>
       <nav className="bottom-nav no-print">

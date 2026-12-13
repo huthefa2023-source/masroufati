@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import * as XLSX from 'xlsx';
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
+import { saveAndShareBase64 } from '../utils/nativeExport';
 
 export default function ReportsView({
   accounts, reportAccountId, setReportAccountId,
@@ -9,6 +12,8 @@ export default function ReportsView({
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [reportSearch, setReportSearch] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const reportRef = useRef(null);
 
   if (accounts.length === 0) {
     return (
@@ -29,17 +34,40 @@ export default function ReportsView({
   const selectedAccount = accounts.find((a) => a.id === reportAccountId) || accounts[0];
   const stats = getAccountStats(selectedAccount.id, dateFrom, dateTo, reportSearch);
 
-  const exportToExcel = () => {
-    const rows = stats.list.map((t) => ({
-      التاريخ: t.date, النوع: t.kind === 'income' ? 'دخل' : 'خرج',
-      المصدر: t.source, المبلغ: t.amount, الرصيد: t.runningBalance,
-      العملة: selectedAccount.currency, ملاحظات: t.note || '-',
-    }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'كشف حساب');
-    XLSX.writeFile(wb, `كشف_حساب_${selectedAccount.name}.xlsx`);
-    showToast('تم تصدير ملف Excel');
+  const exportToExcel = async () => {
+    try {
+      setExporting(true);
+      const rows = stats.list.map((t) => ({
+        التاريخ: t.date, النوع: t.kind === 'income' ? 'دخل' : 'خرج',
+        المصدر: t.source, المبلغ: t.amount, الرصيد: t.runningBalance,
+        العملة: selectedAccount.currency, ملاحظات: t.note || '-',
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'كشف حساب');
+      const b64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+      await saveAndShareBase64(`كشف_حساب_${selectedAccount.name}.xlsx`, b64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      showToast('تم تجهيز ملف Excel');
+    } catch { showToast('تعذر تصدير Excel'); }
+    finally { setExporting(false); }
+  };
+
+  const exportToPDF = async () => {
+    if (!reportRef.current) return;
+    try {
+      setExporting(true);
+      showToast('جاري تجهيز ملف PDF...');
+      const canvas = await html2canvas(reportRef.current, { scale: 2, backgroundColor: '#ffffff' });
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdfW = pdf.internal.pageSize.getWidth();
+      const pdfH = (canvas.height * pdfW) / canvas.width;
+      pdf.addImage(imgData, 'PNG', 0, 5, pdfW, pdfH);
+      const b64 = pdf.output('datauristring').split(',')[1];
+      await saveAndShareBase64(`كشف_حساب_${selectedAccount.name}.pdf`, b64, 'application/pdf');
+      showToast('تم تجهيز ملف PDF');
+    } catch { showToast('تعذر تصدير PDF'); }
+    finally { setExporting(false); }
   };
 
   const shareWhatsApp = () => {
@@ -80,7 +108,7 @@ export default function ReportsView({
         <input type="text" className="search-input" placeholder="بحث في العمليات..." value={reportSearch} onChange={(e) => setReportSearch(e.target.value)} />
       </div>
 
-      <div className="printable-report">
+      <div ref={reportRef} className="printable-report">
         <div className="card report-header-card">
           <h2>كشف حساب: {selectedAccount.name}</h2>
           <p className="meta-line">النوع: <strong>{selectedAccount.type}</strong> | العملة: <strong>{selectedAccount.currency}</strong></p>
@@ -113,13 +141,13 @@ export default function ReportsView({
             </table>
           </div>
         </div>
+      </div>
 
-        <div className="card export-footer no-print">
-          <div className="export-buttons">
-            <button type="button" className="btn-export excel" onClick={exportToExcel}>Excel</button>
-            <button type="button" className="btn-export pdf" onClick={() => window.print()}>PDF</button>
-            <button type="button" className="btn-export wa" onClick={shareWhatsApp}>واتساب</button>
-          </div>
+      <div className="card export-footer no-print">
+        <div className="export-buttons">
+          <button type="button" className="btn-export excel" disabled={exporting} onClick={exportToExcel}>Excel</button>
+          <button type="button" className="btn-export pdf" disabled={exporting} onClick={exportToPDF}>PDF</button>
+          <button type="button" className="btn-export wa" onClick={shareWhatsApp}>واتساب</button>
         </div>
       </div>
     </main>

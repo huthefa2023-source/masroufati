@@ -134,3 +134,33 @@ th { background: #f8fafc; }
 .ledger-quick-actions { justify-content: flex-end; border-top: 1px dashed #e2e8f0; padding-top: 8px; }
 .quick-btn { flex: 1; padding: 8px 10px; text-align: center; }
 .q-rep { background: #0f766e; }
+
+.debt-currency-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed #e2e8f0; }
+.debt-currency-nums { display: flex; gap: 12px; font-weight: 700; font-size: 13px; }
+.debt-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.debt-btn-for { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-weight: 700; padding: 14px 8px; border-radius: 12px; }
+.debt-btn-on { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; font-weight: 700; padding: 14px 8px; border-radius: 12px; }
+.filter-pills { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.filter-pill { border: 1px solid #cbd5e1; background: #f8fafc; padding: 6px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; }
+.filter-pill.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+.debt-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; margin-top: 10px; background: #fff; }
+.debt-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.debt-meta { font-size: 12px; color: #64748b; margin-top: 4px; }
+.debt-card-btns { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-right: 6px; }
+.badge-for { background: #d1fae5; color: #065f46; }
+.badge-on { background: #fee2e2; color: #991b1b; }
+.badge-paid { background: #e0f2fe; color: #0369a1; }
+.badge-overdue { background: #fef3c7; color: #b45309; }
+.btn-sm { border: none; border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer; font-weight: 600; }
+.btn-teal { background: #0f766e; color: #fff; }
+.btn-wa { background: #16a34a; color: #fff; }
+.btn-edit { background: #e0f2fe; color: #0369a1; }
+.btn-del { background: #fee2e2; color: #b91c1b; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 999; }
+.modal-card { width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; }
+.modal-actions { display: flex; gap: 8px; margin-top: 12px; }
+.btn-cancel { flex: 1; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; font-weight: 700; }
+.txt-green { color: #059669; }
+.txt-red { color: #dc2626; }
+.bottom-nav .nav-item { font-size: 11px; padding: 8px 2px; }
