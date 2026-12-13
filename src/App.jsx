@@ -9,6 +9,8 @@ const DEFAULT_CURRENCIES = ['ريال يمني (YER)', 'ريال سعودي (SAR
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('main');
+  const [currencies, setCurrencies] = useState(() => JSON.parse(localStorage.getItem('masroufati_currencies_v1') || '["ريال يمني (YER)","ريال سعودي (SAR)","دولار أمريكي (USD)"]'));
+  const [debts, setDebts] = useState(() => JSON.parse(localStorage.getItem('masroufati_debts_v1') || '[]'));
   const [activeModal, setActiveModal] = useState(null);
 
   const [accounts, setAccounts] = useState(() => {
@@ -105,6 +107,10 @@ export default function App() {
     const exp = sorted.filter((t) => t.kind === 'expense').reduce((s, t) => s + t.amount, 0);
     return { count: sorted.length, inc, exp, net: inc - exp, list: withBalance };
   };
+  useEffect(() => {
+    localStorage.setItem('masroufati_debts_v1', JSON.stringify(debts));
+  }, [debts]);
+
   const exportBackup = () => {
     const blob = new Blob([JSON.stringify({ accounts, incomeSources, expenseSources, transactions }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `نسخة_مصروفاتي_${new Date().toISOString().slice(0, 10)}.json`; a.click();
@@ -219,6 +225,7 @@ export default function App() {
       </div>
       <nav className="bottom-nav no-print">
         <button className={activeTab === 'main' ? 'bottom-tab active' : 'bottom-tab'} onClick={() => { setActiveTab('main'); setActiveModal(null); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>الرئيسية</span></button>
+        <button className={activeTab === 'debts' ? 'bottom-tab active' : 'bottom-tab'} onClick={() => { setActiveTab('debts'); setActiveModal(null); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>الديون</span></button>
         <button className={activeTab === 'reports' ? 'bottom-tab active' : 'bottom-tab'} onClick={() => { setActiveTab('reports'); setActiveModal(null); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><span>التقارير والداشبورد</span></button>
         <button className={activeTab === 'about' ? 'bottom-tab active' : 'bottom-tab'} onClick={() => { setActiveTab('about'); setActiveModal(null); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg><span>حول النظام</span></button>
       </nav>

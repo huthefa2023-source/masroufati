@@ -164,3 +164,4 @@ th { background: #f8fafc; }
 .txt-green { color: #059669; }
 .txt-red { color: #dc2626; }
 .bottom-nav .nav-item { font-size: 11px; padding: 8px 2px; }
+.bottom-tab { font-size: 11px !important; padding: 8px 4px !important; }
