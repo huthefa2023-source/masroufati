@@ -152,14 +152,18 @@ export default function App() {
           <main className="main-view">
             {!activeModal ? (
               <>
+                <div className="summary-strip">
+                  <div className="summary-pill"><span>الحسابات</span><strong>{accounts.length}</strong></div>
+                  <div className="summary-pill"><span>العمليات</span><strong>{transactions.length}</strong></div>
+                </div>
                 <div className="quick-tiles">
-                  <button className="tile-btn tile-income" onClick={() => openNewTxModal('income')}><div className="tile-icon">↑</div><span>مصادر الدخل</span></button>
-                  <button className="tile-btn tile-expense" onClick={() => openNewTxModal('expense')}><div className="tile-icon">↓</div><span>مصادر الخرج</span></button>
-                  <button className="tile-btn tile-account" onClick={openNewAccountModal}><div className="tile-icon">+</div><span>إضافة حساب</span></button>
+                  <button className="tile-btn tile-income" onClick={() => openNewTxModal('income')}><div className="tile-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></div><span>مصادر الدخل</span></button>
+                  <button className="tile-btn tile-expense" onClick={() => openNewTxModal('expense')}><div className="tile-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></div><span>مصادر الخرج</span></button>
+                  <button className="tile-btn tile-account" onClick={openNewAccountModal}><div className="tile-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></div><span>إضافة حساب</span></button>
                 </div>
                 <section className="card">
                   <div className="ledger-header"><div className="ledger-title-row"><h3>دفتر الحسابات</h3><span className="count-pill">{accounts.length}</span></div><input type="text" className="search-input" placeholder="ابحث باسم الحساب أو النوع..." value={homeSearch} onChange={(e) => setHomeSearch(e.target.value)} /></div>
-                  {filteredAccounts.length === 0 ? <div className="empty-state"><p>لا توجد حسابات بعد.</p></div> : (
+                  {filteredAccounts.length === 0 ? <div className="empty-state"><p>لا توجد حسابات بعد.</p><small>اضغط على "إضافة حساب" للبدء.</small></div> : (
                     <div className="ledger-list">
                       {filteredAccounts.map((acc) => {
                         const st = getAccountStats(acc.id);
@@ -167,11 +171,12 @@ export default function App() {
                           <div key={acc.id} className="ledger-item">
                             <div className="ledger-info" onClick={() => { setReportAccountId(acc.id); setActiveTab('reports'); }}>
                               <div className="ledger-name-row"><strong>{acc.name}</strong><span className="badge">{acc.type}</span></div>
-                              <div className="ledger-sub"><span>{acc.currency}</span><span>•</span><span className={st.net >= 0 ? 'txt-green' : 'txt-red'}>{st.net > 0 ? 'له' : st.net < 0 ? 'عليه' : 'متوازن'}: {Math.abs(st.net).toLocaleString()}</span></div>
+                              <div className="ledger-sub"><span>{acc.currency}</span><span>•</span><span>{st.count} عمليات</span><span>•</span><span className={st.net >= 0 ? 'txt-green' : 'txt-red'}>{st.net > 0 ? 'له' : st.net < 0 ? 'عليه' : 'متوازن'}: {Math.abs(st.net).toLocaleString()}</span></div>
                             </div>
                             <div className="ledger-quick-actions">
                               <button type="button" className="quick-btn q-inc" onClick={() => openNewTxModal('income', acc.name)}>+ دخل</button>
                               <button type="button" className="quick-btn q-exp" onClick={() => openNewTxModal('expense', acc.name)}>- خرج</button>
+                              <button type="button" className="quick-btn q-rep" onClick={() => { setReportAccountId(acc.id); setActiveTab('reports'); }}>التقرير</button>
                             </div>
                           </div>
                         );
@@ -185,21 +190,21 @@ export default function App() {
                 <button className="back-btn" onClick={() => { setActiveModal(null); setEditingAccountId(null); setEditingTxId(null); }}>← رجوع</button>
                 {activeModal === 'account' ? (
                   <form className="card form-card" onSubmit={handleSaveAccount}>
-                    <h2>{editingAccountId ? 'تعديل الحساب' : 'إضافة حساب'}</h2>
-                    <label>اسم الحساب / صاحبه</label><input type="text" value={accName} onChange={(e) => setAccName(e.target.value)} required />
-                    <label>نوع الحساب</label><input type="text" value={accType} onChange={(e) => setAccType(e.target.value)} required />
-                    <EditableDropdown label="العملة" value={accCurrency} onChange={setAccCurrency} options={DEFAULT_CURRENCIES} required />
-                    <label>الهاتف (اختياري)</label><input type="tel" value={accPhone} onChange={(e) => setAccPhone(e.target.value)} />
-                    <button type="submit" className="btn-submit account-btn">حفظ</button>
+                    <h2>{editingAccountId ? 'تعديل الحساب' : 'إضافة حساب جديد'}</h2>
+                    <label>اسم الحساب / صاحبه</label><input type="text" placeholder="مثال: الصندوق الرئيسي، بقالة النور..." value={accName} onChange={(e) => setAccName(e.target.value)} required />
+                    <label>نوع الحساب</label><input type="text" placeholder="اكتب النوع يدوياً (مثلاً: شخصي، عميل)..." value={accType} onChange={(e) => setAccType(e.target.value)} required />
+                    <EditableDropdown label="العملة" value={accCurrency} onChange={setAccCurrency} options={DEFAULT_CURRENCIES} placeholder="اختر أو اكتب العملة..." required />
+                    <label>الهاتف (اختياري)</label><input type="tel" placeholder="مثال: 967770000000" value={accPhone} onChange={(e) => setAccPhone(e.target.value)} />
+                    <button type="submit" className="btn-submit account-btn">حفظ الحساب</button>
                   </form>
                 ) : (
                   <form className="card form-card" onSubmit={(e) => handleSaveTransaction(e, activeModal)}>
-                    <h2>{editingTxId ? 'تعديل العملية' : activeModal === 'income' ? 'تسجيل دخل' : 'تسجيل خرج'}</h2>
-                    <EditableDropdown label="اسم الحساب" value={txAccountName} onChange={setTxAccountName} options={accounts.map((a) => a.name)} required />
-                    <EditableDropdown label={activeModal === 'income' ? 'مصدر الدخل' : 'مصدر الخرج'} value={txSource} onChange={setTxSource} options={activeModal === 'income' ? incomeSources : expenseSources} required />
-                    <label>المبلغ {matchedTxAcc ? `(${matchedTxAcc.currency})` : ''}</label><input type="number" step="any" value={txAmount} onChange={(e) => setTxAmount(e.target.value)} required />
+                    <h2>{editingTxId ? 'تعديل العملية' : activeModal === 'income' ? 'تسجيل عملية دخل' : 'تسجيل عملية خرج'}</h2>
+                    <EditableDropdown label="اسم الحساب" value={txAccountName} onChange={setTxAccountName} options={accounts.map((a) => a.name)} placeholder="اكتب اسم الحساب أو اختره..." required />
+                    <EditableDropdown label={activeModal === 'income' ? 'مصدر الدخل' : 'مصدر الخرج'} value={txSource} onChange={setTxSource} options={activeModal === 'income' ? incomeSources : expenseSources} placeholder="اختر من المقترحات أو اكتب مصدراً جديداً..." required />
+                    <label>المبلغ {matchedTxAcc ? `(${matchedTxAcc.currency})` : ''}</label><input type="number" step="any" placeholder="0.00" value={txAmount} onChange={(e) => setTxAmount(e.target.value)} required />
                     <label>التاريخ</label><input type="date" value={txDate} onChange={(e) => setTxDate(e.target.value)} required />
-                    <label>ملاحظات</label><input type="text" value={txNote} onChange={(e) => setTxNote(e.target.value)} />
+                    <label>ملاحظات (اختياري)</label><input type="text" placeholder="تفاصيل إضافية..." value={txNote} onChange={(e) => setTxNote(e.target.value)} />
                     <button type="submit" className={`btn-submit ${activeModal === 'income' ? 'income-btn' : 'expense-btn'}`}>حفظ</button>
                   </form>
                 )}
@@ -211,9 +216,9 @@ export default function App() {
         {activeTab === 'about' && <AboutView />}
       </div>
       <nav className="bottom-nav no-print">
-        <button className={activeTab === 'main' ? 'bottom-tab active' : 'bottom-tab'} onClick={() => { setActiveTab('main'); setActiveModal(null); }}><span>الرئيسية</span></button>
-        <button className={activeTab === 'reports' ? 'bottom-tab active' : 'bottom-tab'} onClick={() => { setActiveTab('reports'); setActiveModal(null); }}><span>التقارير والداشبورد</span></button>
-        <button className={activeTab === 'about' ? 'bottom-tab active' : 'bottom-tab'} onClick={() => { setActiveTab('about'); setActiveModal(null); }}><span>حول النظام</span></button>
+        <button className={activeTab === 'main' ? 'bottom-tab active' : 'bottom-tab'} onClick={() => { setActiveTab('main'); setActiveModal(null); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>الرئيسية</span></button>
+        <button className={activeTab === 'reports' ? 'bottom-tab active' : 'bottom-tab'} onClick={() => { setActiveTab('reports'); setActiveModal(null); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><span>التقارير والداشبورد</span></button>
+        <button className={activeTab === 'about' ? 'bottom-tab active' : 'bottom-tab'} onClick={() => { setActiveTab('about'); setActiveModal(null); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg><span>حول النظام</span></button>
       </nav>
     </div>
   );

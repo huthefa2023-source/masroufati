@@ -123,3 +123,14 @@ th { background: #f8fafc; }
 .btn-confirm-no { background: #e2e8f0; color: #1e293b; }
 
 @media print { .no-print { display: none !important; } body { background: #ffffff; } .app-content { padding: 0; } .card { box-shadow: none; border: 1px solid #cbd5e1; } }
+
+.summary-strip { display: flex; gap: 8px; margin-bottom: 14px; }
+.summary-pill { flex: 1; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; color: #475569; }
+.summary-pill strong { color: #0f766e; font-size: 1rem; }
+
+.bottom-tab.active { color: #0f766e; font-weight: 700; }
+.bottom-tab.active svg { background: #ccfbf1; padding: 4px; border-radius: 10px; width: 32px; height: 28px; }
+.ledger-item { flex-direction: column; align-items: stretch; gap: 10px; }
+.ledger-quick-actions { justify-content: flex-end; border-top: 1px dashed #e2e8f0; padding-top: 8px; }
+.quick-btn { flex: 1; padding: 8px 10px; text-align: center; }
+.q-rep { background: #0f766e; }
