@@ -4,11 +4,33 @@ import EditableDropdown from './EditableDropdown';
 const todayStr = () => new Date().toISOString().split('T')[0];
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
+const buildMsg = (d) => {
+  const rem = Math.max(0, Number(d.amount) - Number(d.paid || 0));
+  const due = d.dueDate ? `\nتاريخ الاستحقاق: ${d.dueDate}` : '';
+  const note = d.notes ? `\nالبيان: ${d.notes}` : '';
+  if (d.direction === 'for_me') {
+    return `مرحباً ${d.person}، تذكير ودي بخصوص المبلغ المستحق لنا:\nالإجمالي: ${fmt(d.amount)} ${d.currency}\nالمسدد: ${fmt(d.paid || 0)}\nالمتبقي: ${fmt(rem)} ${d.currency}${due}${note}`;
+  }
+  return `مرحباً ${d.person}، إشعار تأكيد للمبلغ المستحق لكم عندنا:\nالإجمالي: ${fmt(d.amount)} ${d.currency}\nالمسدد: ${fmt(d.paid || 0)}\nالمتبقي: ${fmt(rem)} ${d.currency}${due}${note}`;
+};
+
+const sendWA = (d) => {
+  const phone = (d.phone || '').replace(/[^0-9]/g, '');
+  const txt = encodeURIComponent(buildMsg(d));
+  window.open(phone ? `https://wa.me/${phone}?text=${txt}` : `https://wa.me/?text=${txt}`, '_blank');
+};
+
+const sendSMS = (d) => {
+  const phone = (d.phone || '').replace(/[^0-9+]/g, '');
+  window.open(`sms:${phone}?body=${encodeURIComponent(buildMsg(d))}`, '_self');
+};
+
 export default function DebtsView({ debts, setDebts, currencies, setCurrencies }) {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [modalDir, setModalDir] = useState(null);
   const [editingId, setEditingId] = useState(null);
+  const [notifyOnSave, setNotifyOnSave] = useState(false);
   const [payDebt, setPayDebt] = useState(null);
   const [payAmt, setPayAmt] = useState('');
   const [payNote, setPayNote] = useState('');
@@ -17,9 +39,7 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
     date: todayStr(), dueDate: '', notes: ''
   });
 
-  const peopleList = useMemo(() => {
-    return [...new Set(debts.map((d) => d.person).filter(Boolean))];
-  }, [debts]);
+  const peopleList = useMemo(() => [...new Set(debts.map((d) => d.person).filter(Boolean))], [debts]);
 
   const summaryByCurrency = useMemo(() => {
     const map = {};
@@ -30,6 +50,14 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
       else map[d.currency].onMe += rem;
     });
     return Object.entries(map);
+  }, [debts]);
+
+  const dueAlerts = useMemo(() => {
+    const t = todayStr();
+    return debts.filter((d) => {
+      const rem = Math.max(0, Number(d.amount) - Number(d.paid || 0));
+      return rem > 0 && d.dueDate && d.dueDate <= t;
+    });
   }, [debts]);
 
   const filtered = useMemo(() => {
@@ -48,19 +76,15 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
 
   const openAdd = (dir) => {
     setEditingId(null);
-    setForm({
-      person: '', phone: '', amount: '', currency: currencies[0] || 'ريال يمني (YER)',
-      date: todayStr(), dueDate: '', notes: ''
-    });
+    setNotifyOnSave(false);
+    setForm({ person: '', phone: '', amount: '', currency: currencies[0] || 'ريال يمني (YER)', date: todayStr(), dueDate: '', notes: '' });
     setModalDir(dir);
   };
 
   const openEdit = (d) => {
     setEditingId(d.id);
-    setForm({
-      person: d.person, phone: d.phone || '', amount: String(d.amount),
-      currency: d.currency, date: d.date, dueDate: d.dueDate || '', notes: d.notes || ''
-    });
+    setNotifyOnSave(false);
+    setForm({ person: d.person, phone: d.phone || '', amount: String(d.amount), currency: d.currency, date: d.date, dueDate: d.dueDate || '', notes: d.notes || '' });
     setModalDir(d.direction);
   };
 
@@ -70,11 +94,13 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
     if (!form.person.trim() || isNaN(amt) || amt <= 0) return;
     const cur = form.currency.trim() || 'ريال يمني (YER)';
     if (!currencies.includes(cur)) setCurrencies([...currencies, cur]);
+    const item = { id: editingId || Date.now().toString(), direction: modalDir, ...form, person: form.person.trim(), currency: cur, amount: amt, paid: 0, payments: [] };
     if (editingId) {
       setDebts(debts.map((d) => d.id === editingId ? { ...d, ...form, person: form.person.trim(), currency: cur, amount: amt } : d));
     } else {
-      setDebts([{ id: Date.now().toString(), direction: modalDir, ...form, person: form.person.trim(), currency: cur, amount: amt, paid: 0, payments: [] }, ...debts]);
+      setDebts([item, ...debts]);
     }
+    if (notifyOnSave) sendWA(item);
     setModalDir(null);
   };
 
@@ -85,39 +111,70 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
     setDebts(debts.map((d) => {
       if (d.id !== payDebt.id) return d;
       const newPaid = Math.min(Number(d.amount), Number(d.paid || 0) + amt);
-      const entry = { id: Date.now().toString(), amount: amt, date: todayStr(), note: payNote };
-      return { ...d, paid: newPaid, payments: [...(d.payments || []), entry] };
+      return { ...d, paid: newPaid, payments: [...(d.payments || []), { id: Date.now().toString(), amount: amt, date: todayStr(), note: payNote }] };
     }));
     setPayDebt(null); setPayAmt(''); setPayNote('');
   };
 
   const deleteDebt = (id) => {
-    if (window.confirm('هل تريد حذف هذا السجل نهائياً؟')) {
-      setDebts(debts.filter((d) => d.id !== id));
-    }
+    if (window.confirm('هل تريد حذف هذا السجل نهائياً؟')) setDebts(debts.filter((d) => d.id !== id));
   };
 
-  const shareWA = (d) => {
-    const rem = Math.max(0, Number(d.amount) - Number(d.paid || 0));
-    const typeTxt = d.direction === 'for_me' ? 'مستحق لنا' : 'مستحق لكم';
-    const msg = `مرحباً ${d.person}\nتذكير ودي بخصوص الدين (${typeTxt}):\nالمبلغ الأساسي: ${fmt(d.amount)} ${d.currency}\nالمسدد: ${fmt(d.paid || 0)}\nالمتبقي: ${fmt(rem)} ${d.currency}${d.dueDate ? `\nتاريخ الاستحقاق: ${d.dueDate}` : ''}`;
-    const phone = (d.phone || '').replace(/[^0-9]/g, '');
-    const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-    window.open(url, '_blank');
-  };
+  if (modalDir) {
+    return (
+      <div className="debt-screen">
+        <div className="screen-top"><button type="button" className="back-btn" onClick={() => setModalDir(null)}>← رجوع</button></div>
+        <form className="card debt-form" onSubmit={saveDebt}>
+          <h3 className="form-title">{editingId ? 'تعديل بيانات الدين' : (modalDir === 'for_me' ? 'تسجيل دين لي' : 'تسجيل دين عليّ')}</h3>
+          <div className="field"><label>اسم الشخص / الجهة</label><EditableDropdown value={form.person} onChange={(v) => setForm({ ...form, person: v })} options={peopleList} placeholder="اكتب أو اختر الاسم" /></div>
+          <div className="field"><label>رقم الهاتف للتنبيه (اختياري)</label><input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="77xxxxxxx" /></div>
+          <div className="field"><label>المبلغ</label><input type="number" step="any" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="0" /></div>
+          <div className="field"><label>العملة</label><EditableDropdown value={form.currency} onChange={(v) => setForm({ ...form, currency: v })} options={currencies} placeholder="اختر العملة" /></div>
+          <div className="field"><label>تاريخ الدين</label><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
+          <div className="field"><label>تاريخ الاستحقاق (اختياري)</label><input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></div>
+          <div className="field"><label>ملاحظات</label><input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="سبب الدين أو تفاصيل..." /></div>
+          <label className="notify-check"><input type="checkbox" checked={notifyOnSave} onChange={(e) => setNotifyOnSave(e.target.checked)} /><span>إرسال تنبيه واتساب للطرف الآخر بعد الحفظ</span></label>
+          <button type="submit" className={`full-submit-btn ${modalDir === 'for_me' ? 'btn-income' : 'btn-expense'}`}>حفظ</button>
+        </form>
+      </div>
+    );
+  }
+
+  if (payDebt) {
+    return (
+      <div className="debt-screen">
+        <div className="screen-top"><button type="button" className="back-btn" onClick={() => setPayDebt(null)}>← رجوع</button></div>
+        <form className="card debt-form" onSubmit={recordPayment}>
+          <h3 className="form-title">تسجيل سداد / تحصيل ({payDebt.person})</h3>
+          <div className="field"><label>المبلغ المدفوع</label><input type="number" step="any" required value={payAmt} onChange={(e) => setPayAmt(e.target.value)} /></div>
+          <div className="field"><label>ملاحظة (اختياري)</label><input value={payNote} onChange={(e) => setPayNote(e.target.value)} placeholder="دفعة جزئية / سداد كامل" /></div>
+          <button type="submit" className="full-submit-btn btn-income">تأكيد السداد</button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="debts-container">
+      {dueAlerts.length > 0 && (
+        <div className="alert-banner">
+          <strong>تنبيه: لديك {dueAlerts.length} دين مستحق أو متأخر!</strong>
+          <div className="alert-items">{dueAlerts.map((d) => (
+            <div key={d.id} className="alert-row">
+              <span>{d.person} ({fmt(Math.max(0, d.amount - (d.paid || 0)))} {d.currency})</span>
+              <button className="btn-sm btn-wa" onClick={() => sendWA(d)}>تنبيه الآن</button>
+            </div>
+          ))}</div>
+        </div>
+      )}
+
       {summaryByCurrency.length > 0 && (
         <div className="card">
           <h3 className="card-title">ملخص الديون حسب العملة</h3>
           {summaryByCurrency.map(([cur, vals]) => (
             <div key={cur} className="debt-currency-row">
               <strong>{cur}</strong>
-              <div className="debt-currency-nums">
-                <span className="txt-green">لي: {fmt(vals.forMe)}</span>
-                <span className="txt-red">عليّ: {fmt(vals.onMe)}</span>
-              </div>
+              <div className="debt-currency-nums"><span className="txt-green">لي: {fmt(vals.forMe)}</span><span className="txt-red">عليّ: {fmt(vals.onMe)}</span></div>
             </div>
           ))}
         </div>
@@ -134,7 +191,7 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
             <button key={k} className={`filter-pill ${filter === k ? 'active' : ''}`} onClick={() => setFilter(k)}>{lbl}</button>
           ))}
         </div>
-        <input className="input" placeholder="ابحث باسم الشخص أو الملاحظات..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="field"><input placeholder="ابحث باسم الشخص أو الملاحظات..." value={search} onChange={(e) => setSearch(e.target.value)} /></div>
 
         {filtered.length === 0 ? <p className="empty-msg">لا توجد ديون مسجلة في هذا التصنيف.</p> : filtered.map((d) => {
           const rem = Math.max(0, Number(d.amount) - Number(d.paid || 0));
@@ -142,19 +199,15 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
           return (
             <div key={d.id} className="debt-card">
               <div className="debt-card-top">
-                <div>
-                  <strong>{d.person}</strong>
-                  <span className={`badge ${d.direction === 'for_me' ? 'badge-for' : 'badge-on'}`}>{d.direction === 'for_me' ? 'دين لي' : 'دين عليّ'}</span>
-                  {rem === 0 && <span className="badge badge-paid">مسدد</span>}
-                  {isOverdue && <span className="badge badge-overdue">متأخر</span>}
-                </div>
+                <div><strong>{d.person}</strong><span className={`badge ${d.direction === 'for_me' ? 'badge-for' : 'badge-on'}`}>{d.direction === 'for_me' ? 'دين لي' : 'دين عليّ'}</span>{rem === 0 && <span className="badge badge-paid">مسدد</span>}{isOverdue && <span className="badge badge-overdue">متأخر</span>}</div>
                 <strong className={d.direction === 'for_me' ? 'txt-green' : 'txt-red'}>{fmt(rem)} {d.currency}</strong>
               </div>
               <div className="debt-meta">الإجمالي: {fmt(d.amount)} | المسدد: {fmt(d.paid || 0)}{d.dueDate ? ` | الاستحقاق: ${d.dueDate}` : ''}</div>
               {d.notes && <div className="debt-meta">{d.notes}</div>}
               <div className="debt-card-btns">
                 {rem > 0 && <button className="btn-sm btn-teal" onClick={() => { setPayDebt(d); setPayAmt(String(rem)); }}>سداد / تحصيل</button>}
-                <button className="btn-sm btn-wa" onClick={() => shareWA(d)}>واتساب</button>
+                <button className="btn-sm btn-wa" onClick={() => sendWA(d)}>تنبيه واتساب</button>
+                <button className="btn-sm btn-sms" onClick={() => sendSMS(d)}>SMS</button>
                 <button className="btn-sm btn-edit" onClick={() => openEdit(d)}>تعديل</button>
                 <button className="btn-sm btn-del" onClick={() => deleteDebt(d.id)}>حذف</button>
               </div>
@@ -162,48 +215,6 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
           );
         })}
       </div>
-
-      {modalDir && (
-        <div className="modal-overlay">
-          <form className="card modal-card" onSubmit={saveDebt}>
-            <h3>{editingId ? 'تعديل دين' : (modalDir === 'for_me' ? 'تسجيل دين لي' : 'تسجيل دين عليّ')}</h3>
-            <label>اسم الشخص / الجهة</label>
-            <EditableDropdown value={form.person} onChange={(v) => setForm({ ...form, person: v })} options={peopleList} placeholder="اكتب أو اختر الاسم" />
-            <label>رقم الهاتف (اختياري)</label>
-            <input className="input" type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="77xxxxxxx" />
-            <label>المبلغ</label>
-            <input className="input" type="number" step="any" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="0" />
-            <label>العملة</label>
-            <EditableDropdown value={form.currency} onChange={(v) => setForm({ ...form, currency: v })} options={currencies} placeholder="اختر العملة" />
-            <label>تاريخ الدين</label>
-            <input className="input" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
-            <label>تاريخ الاستحقاق (اختياري)</label>
-            <input className="input" type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} />
-            <label>ملاحظات</label>
-            <input className="input" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="سبب الدين أو تفاصيل..." />
-            <div className="modal-actions">
-              <button type="submit" className="btn-primary">حفظ</button>
-              <button type="button" className="btn-cancel" onClick={() => setModalDir(null)}>إلغاء</button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {payDebt && (
-        <div className="modal-overlay">
-          <form className="card modal-card" onSubmit={recordPayment}>
-            <h3>تسجيل سداد / تحصيل ({payDebt.person})</h3>
-            <label>المبلغ المدفوع</label>
-            <input className="input" type="number" step="any" required value={payAmt} onChange={(e) => setPayAmt(e.target.value)} />
-            <label>ملاحظة (اختياري)</label>
-            <input className="input" value={payNote} onChange={(e) => setPayNote(e.target.value)} placeholder="دفعة جزئية / سداد كامل" />
-            <div className="modal-actions">
-              <button type="submit" className="btn-primary">تأكيد السداد</button>
-              <button type="button" className="btn-cancel" onClick={() => setPayDebt(null)}>إلغاء</button>
-            </div>
-          </form>
-        </div>
-      )}
     </div>
   );
 }

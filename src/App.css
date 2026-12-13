@@ -165,3 +165,17 @@ th { background: #f8fafc; }
 .txt-red { color: #dc2626; }
 .bottom-nav .nav-item { font-size: 11px; padding: 8px 2px; }
 .bottom-tab { font-size: 11px !important; padding: 8px 4px !important; }
+
+.screen-top { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.debt-form .form-title { margin-top: 0; margin-bottom: 14px; font-size: 18px; }
+.debt-form .field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
+.debt-form .field label { font-size: 13px; font-weight: 700; color: #334155; }
+.debt-form .field input, .debts-container .field input { width: 100%; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 15px; box-sizing: border-box; background: #fff; }
+.notify-check { display: flex; align-items: center; gap: 8px; margin: 10px 0 14px; font-size: 13px; color: #0f766e; font-weight: 600; cursor: pointer; }
+.full-submit-btn { width: 100%; padding: 14px; border: none; border-radius: 12px; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+.btn-income { background: #059669; }
+.btn-expense { background: #dc2626; }
+.btn-sms { background: #475569; color: #fff; }
+.alert-banner { background: #fffbeb; border: 1px solid #fde68a; border-radius: 14px; padding: 12px; margin-bottom: 12px; color: #92400e; }
+.alert-items { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.alert-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
