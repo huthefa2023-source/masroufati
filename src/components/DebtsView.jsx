@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import EditableDropdown from './EditableDropdown';
+import { uid } from '../utils/ledgerCore';
 
 const todayStr = () => new Date().toISOString().split('T')[0];
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -95,7 +96,9 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
     if (!form.person.trim() || isNaN(amt) || amt <= 0) return;
     const cur = form.currency.trim() || 'ريال يمني (YER)';
     if (!currencies.includes(cur)) setCurrencies([...currencies, cur]);
-    const item = { id: editingId || Date.now().toString(), direction: modalDir, ...form, person: form.person.trim(), currency: cur, amount: amt, paid: 0, payments: [] };
+    const prev = editingId ? debts.find((x) => x.id === editingId) : null;
+    if (prev && amt < (prev.paid || 0)) return alert('المبلغ الجديد أقل من المبلغ المسدد بالفعل');
+    const item = { id: editingId || uid(), direction: modalDir, ...form, person: form.person.trim(), currency: cur, amount: amt, paid: prev ? (prev.paid || 0) : 0, payments: prev ? (prev.payments || []) : [] };
     if (editingId) {
       setDebts(debts.map((d) => d.id === editingId ? { ...d, ...form, person: form.person.trim(), currency: cur, amount: amt } : d));
     } else {
@@ -134,7 +137,7 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
           <h3 className="form-title">{editingId ? 'تعديل بيانات الدين' : (modalDir === 'for_me' ? 'تسجيل دين لي' : 'تسجيل دين عليّ')}</h3>
           <div className="field"><label>اسم الشخص / الجهة</label><EditableDropdown value={form.person} onChange={(v) => setForm({ ...form, person: v })} options={peopleList} placeholder="اكتب أو اختر الاسم" /></div>
           <div className="field"><label>رقم الهاتف للتنبيه (اختياري)</label><input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="77xxxxxxx" /></div>
-          <div className="field"><label>المبلغ</label><input type="number" step="any" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="0" /></div>
+          <div className="field"><label>المبلغ</label><input type="number" inputMode="decimal" min="0.01" step="any" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="0" /></div>
           <div className="field"><label>العملة</label><select className="select-input" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>{currencies.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
           <div className="field"><label>تاريخ الدين</label><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
           <div className="field"><label>تاريخ الاستحقاق (اختياري)</label><input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></div>
@@ -152,7 +155,7 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
         <div className="screen-top"><button type="button" className="back-btn" onClick={() => setPayDebt(null)}>← رجوع</button></div>
         <form className="card debt-form" onSubmit={recordPayment}>
           <h3 className="form-title">تسجيل سداد / تحصيل ({payDebt.person})</h3>
-          <div className="field"><label>المبلغ المدفوع</label><input type="number" step="any" required value={payAmt} onChange={(e) => setPayAmt(e.target.value)} /></div>
+          <div className="field"><label>المبلغ المدفوع</label><input type="number" inputMode="decimal" min="0.01" step="any" required value={payAmt} onChange={(e) => setPayAmt(e.target.value)} /></div>
           <div className="field"><label>ملاحظة (اختياري)</label><input value={payNote} onChange={(e) => setPayNote(e.target.value)} placeholder="دفعة جزئية / سداد كامل" /></div>
           <label className="notify-check"><input type="checkbox" checked={notifyPay} onChange={(e) => setNotifyPay(e.target.checked)} /><span>إرسال رسالة شكر عبر واتساب بعد السداد</span></label>
           <button type="submit" className="full-submit-btn btn-income">تأكيد السداد</button>

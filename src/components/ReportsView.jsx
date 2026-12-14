@@ -114,7 +114,7 @@ export default function ReportsView({
         <button type="button" className="back-btn" onClick={() => { setSelectedId(null); setReportAccountId(''); }}>← رجوع للحسابات</button>
         <div className="detail-actions">
           <button type="button" className="btn-sm btn-edit" onClick={() => onEditAccount(activeAcc)}>تعديل</button>
-          <button type="button" className="btn-sm btn-del" onClick={() => { onDeleteAccount(activeAcc.id); setSelectedId(null); }}>حذف</button>
+          <button type="button" className="btn-sm btn-del" onClick={() => onDeleteAccount(activeAcc.id)}>حذف</button>
         </div>
       </div>
 

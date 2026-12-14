@@ -6,6 +6,8 @@ import EditableDropdown from './components/EditableDropdown';
 import ReportsView from './components/ReportsView';
 import DebtsView from './components/DebtsView';
 import AboutView from './components/AboutView';
+import ErrorBoundary from './components/ErrorBoundary';
+import { uid, safeParseLS, getAccountStats as calcAccStats, calcHeroStats, validateBackupPayload, utf8ToBase64 } from './utils/ledgerCore';
 import './App.css';
 
 const DEFAULT_CURRENCIES = ['ريال يمني (YER)', 'ريال سعودي (SAR)', 'دولار أمريكي (USD)', 'درهم إماراتي (AED)', 'جنيه مصري (EGP)'];
@@ -14,9 +16,9 @@ const todayStr = () => new Date().toISOString().split('T')[0];
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 export default function App() {
-  const [accounts, setAccounts] = useState(() => JSON.parse(localStorage.getItem('masroufati_accounts_v1') || '[]'));
-  const [transactions, setTransactions] = useState(() => JSON.parse(localStorage.getItem('masroufati_tx_v1') || '[]'));
-  const [debts, setDebts] = useState(() => JSON.parse(localStorage.getItem('masroufati_debts_v1') || '[]'));
+  const [accounts, setAccounts] = useState(() => safeParseLS('masroufati_accounts_v1', []));
+  const [transactions, setTransactions] = useState(() => safeParseLS('masroufati_tx_v1', []));
+  const [debts, setDebts] = useState(() => safeParseLS('masroufati_debts_v1', []));
   const [currencies, setCurrencies] = useState(() => JSON.parse(localStorage.getItem('masroufati_currencies_v1') || JSON.stringify(DEFAULT_CURRENCIES)));
   const [incomeSources, setIncomeSources] = useState(() => JSON.parse(localStorage.getItem('masroufati_inc_src_v1') || '["راتب","مبيعات","تحويل","أرباح"]'));
   const [expenseSources, setExpenseSources] = useState(() => JSON.parse(localStorage.getItem('masroufati_exp_src_v1') || '["مقاضي","مواصلات","إيجار","فواتير","أخرى"]'));
@@ -73,7 +75,7 @@ export default function App() {
       const jsonStr = JSON.stringify({ accounts, debts, incomeSources, expenseSources, transactions }, null, 2);
       const fileName = `masroufati_backup_${todayStr()}.json`;
       if (Capacitor.isNativePlatform()) {
-        const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+        const b64 = utf8ToBase64(jsonStr);
         const res = await Filesystem.writeFile({ path: fileName, data: b64, directory: Directory.Cache });
         await Share.share({ title: 'نسخة احتياطية - مصروفاتي', url: res.uri });
         showToast('اختر مكان حفظ أو مشاركة النسخة');
@@ -91,13 +93,19 @@ export default function App() {
     const reader = new FileReader();
     reader.onload = (ev) => {
       try {
-        const d = JSON.parse(ev.target.result);
-        if (Array.isArray(d.accounts)) setAccounts(d.accounts);
-        if (Array.isArray(d.transactions)) setTransactions(d.transactions);
-        if (Array.isArray(d.debts)) setDebts(d.debts);
-        if (Array.isArray(d.incomeSources)) setIncomeSources(d.incomeSources);
-        if (Array.isArray(d.expenseSources)) setExpenseSources(d.expenseSources);
-        showToast('تم استعادة النسخة بنجاح');
+        const res = validateBackupPayload(JSON.parse(ev.target.result));
+        if (!res.ok) return showToast(res.error);
+        setConfirmDialog({
+          message: 'سيتم استبدال البيانات الحالية بالنسخة المختارة، هل أنت متأكد؟',
+          onConfirm: () => {
+            if (res.accounts) setAccounts(res.accounts);
+            if (res.transactions) setTransactions(res.transactions);
+            if (res.debts) setDebts(res.debts);
+            if (res.incomeSources) setIncomeSources(res.incomeSources);
+            if (res.expenseSources) setExpenseSources(res.expenseSources);
+            setConfirmDialog(null); showToast('تم استعادة النسخة بنجاح');
+          }
+        });
       } catch { showToast('ملف غير صالح'); }
     };
     reader.readAsText(file); e.target.value = '';
@@ -136,7 +144,7 @@ export default function App() {
     if (!txAccountName.trim() || isNaN(amt) || amt <= 0) return showToast('أدخل الحساب والمبلغ');
     let acc = accounts.find((a) => a.name.toLowerCase() === txAccountName.trim().toLowerCase());
     if (!acc) {
-      acc = { id: Date.now().toString(), name: txAccountName.trim(), type: 'شخصي', currency: heroCurrency, phone: '' };
+      acc = { id: uid(), name: txAccountName.trim(), type: 'شخصي', currency: heroCurrency, phone: '' };
       setAccounts([...accounts, acc]);
     }
     if (txSource.trim()) {
@@ -146,7 +154,7 @@ export default function App() {
     if (editingTxId) {
       setTransactions(transactions.map((t) => t.id === editingTxId ? { ...t, accountId: acc.id, kind: txKind, source: txSource.trim(), amount: amt, date: txDate, notes: txNotes } : t));
     } else {
-      setTransactions([{ id: Date.now().toString(), accountId: acc.id, kind: txKind, source: txSource.trim(), amount: amt, date: txDate, notes: txNotes }, ...transactions]);
+      setTransactions([{ id: uid(), accountId: acc.id, kind: txKind, source: txSource.trim(), amount: amt, date: txDate, notes: txNotes }, ...transactions]);
     }
     setActiveModal(null); showToast('تم الحفظ');
   };
@@ -157,7 +165,7 @@ export default function App() {
     if (editingAccId) {
       setAccounts(accounts.map((a) => a.id === editingAccId ? { ...a, name: accName.trim(), type: accType, currency: accCurrency, phone: accPhone } : a));
     } else {
-      setAccounts([{ id: Date.now().toString(), name: accName.trim(), type: accType, currency: accCurrency, phone: accPhone }, ...accounts]);
+      setAccounts([{ id: uid(), name: accName.trim(), type: accType, currency: accCurrency, phone: accPhone }, ...accounts]);
       setHeroCurrency(accCurrency);
     }
     setActiveModal(null); showToast('تم حفظ الحساب');
@@ -166,7 +174,7 @@ export default function App() {
   const usedCurrencies = [...new Set([heroCurrency, ...accounts.map((a) => a.currency)])];
 
   return (
-    <div className="app-shell" dir="rtl">
+    <ErrorBoundary><div className="app-shell" dir="rtl">
       <header className="top-appbar no-print">
         <div className="top-appbar-center"><h1>مصروفاتي</h1></div>
       </header>
@@ -211,7 +219,7 @@ export default function App() {
                           <div className="client-avatar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
                           <div><strong className="client-name">{acc.name}</strong><div className="client-sub">الصافي {fmt(st.net)} {acc.currency} • {st.count} عملية</div></div>
                         </div>
-                        <span className="client-dots">⋮</span>
+                        <span className="client-dots">‹</span>
                       </div>
                     );
                   })}
@@ -233,7 +241,7 @@ export default function App() {
               <h3 className="form-title">{editingTxId ? 'تعديل عملية' : (txKind === 'income' ? 'تسجيل دخل' : 'تسجيل مصروف')}</h3>
               <div className="field"><label>الحساب</label><EditableDropdown value={txAccountName} onChange={setTxAccountName} options={accounts.map((a) => a.name)} placeholder="اختر أو اكتب اسم الحساب" /></div>
               <div className="field"><label>البيان / السبب (اختياري)</label><EditableDropdown value={txSource} onChange={setTxSource} options={txKind === 'income' ? incomeSources : expenseSources} placeholder="مثال: راتب، مبيعات، مقاضي..." /></div>
-              <div className="field"><label>المبلغ</label><input type="number" step="any" required value={txAmount} onChange={(e) => setTxAmount(e.target.value)} placeholder="0" /></div>
+              <div className="field"><label>المبلغ</label><input type="number" inputMode="decimal" min="0.01" step="any" required value={txAmount} onChange={(e) => setTxAmount(e.target.value)} placeholder="0" /></div>
               <div className="field"><label>التاريخ</label><input type="date" value={txDate} onChange={(e) => setTxDate(e.target.value)} /></div>
               <div className="field"><label>ملاحظات</label><input value={txNotes} onChange={(e) => setTxNotes(e.target.value)} placeholder="تفاصيل إضافية..." /></div>
               <button type="submit" className={`full-submit-btn ${txKind === 'income' ? 'btn-income' : 'btn-expense'}`}>حفظ</button>
@@ -277,6 +285,6 @@ export default function App() {
         <button className={activeTab === 'debts' ? 'bottom-tab active' : 'bottom-tab'} onClick={() => { setActiveTab('debts'); setActiveModal(null); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>الديون</span></button>
         <button className={activeTab === 'settings' ? 'bottom-tab active' : 'bottom-tab'} onClick={() => { setActiveTab('settings'); setActiveModal(null); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>الضبط</span></button>
       </nav>
-    </div>
+    </div></ErrorBoundary>
   );
 }
