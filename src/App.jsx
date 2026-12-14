@@ -8,6 +8,7 @@ import DebtsView from './components/DebtsView';
 import AboutView from './components/AboutView';
 import { pickPhoneFromContacts } from './utils/contactPicker';
 import ErrorBoundary from './components/ErrorBoundary';
+import BackupAlertModal from './components/BackupAlertModal';
 import { uid, safeParseLS, getAccountStats as calcAccStats, calcHeroStats, validateBackupPayload, utf8ToBase64 } from './utils/ledgerCore';
 import './App.css';
 
@@ -30,6 +31,7 @@ export default function App() {
   const [heroCurrency, setHeroCurrency] = useState(currencies[0]);
   const [toastMsg, setToastMsg] = useState('');
   const [confirmDialog, setConfirmDialog] = useState(null);
+  const [showBackupAlert, setShowBackupAlert] = useState(() => localStorage.getItem('masroufati_hide_backup_alert') !== '1');
 
   const [editingTxId, setEditingTxId] = useState(null);
   const [txKind, setTxKind] = useState('expense');
@@ -180,6 +182,7 @@ export default function App() {
         <div className="top-appbar-center"><h1>مصروفاتي</h1></div>
       </header>
       {toastMsg && <div className="toast show no-print">{toastMsg}</div>}
+      <BackupAlertModal open={showBackupAlert} onBackup={exportBackup} onClose={() => setShowBackupAlert(false)} />
       {confirmDialog && (
         <div className="confirm-overlay no-print"><div className="confirm-box"><p>{confirmDialog.message}</p><div className="confirm-actions"><button type="button" className="btn-confirm-yes" onClick={confirmDialog.onConfirm}>نعم</button><button type="button" className="btn-confirm-no" onClick={() => setConfirmDialog(null)}>إلغاء</button></div></div></div>
       )}
