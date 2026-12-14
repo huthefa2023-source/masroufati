@@ -135,7 +135,7 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
           <div className="field"><label>اسم الشخص / الجهة</label><EditableDropdown value={form.person} onChange={(v) => setForm({ ...form, person: v })} options={peopleList} placeholder="اكتب أو اختر الاسم" /></div>
           <div className="field"><label>رقم الهاتف للتنبيه (اختياري)</label><input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="77xxxxxxx" /></div>
           <div className="field"><label>المبلغ</label><input type="number" step="any" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="0" /></div>
-          <div className="field"><label>العملة</label><EditableDropdown value={form.currency} onChange={(v) => setForm({ ...form, currency: v })} options={currencies} placeholder="اختر العملة" /></div>
+          <div className="field"><label>العملة</label><select className="select-input" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>{currencies.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
           <div className="field"><label>تاريخ الدين</label><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
           <div className="field"><label>تاريخ الاستحقاق (اختياري)</label><input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></div>
           <div className="field"><label>ملاحظات</label><input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="سبب الدين أو تفاصيل..." /></div>

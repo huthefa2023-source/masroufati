@@ -1,155 +1,168 @@
-import { useState, useRef } from 'react';
-import * as XLSX from 'xlsx';
-import html2canvas from 'html2canvas';
-import { jsPDF } from 'jspdf';
-import { saveAndShareBase64 } from '../utils/nativeExport';
+import { useState, useRef, useMemo } from 'react';
+import { exportAccountExcel, exportAccountPdf } from '../utils/nativeExport';
+
+const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 export default function ReportsView({
   accounts, reportAccountId, setReportAccountId,
   onEditAccount, onDeleteAccount, onEditTx, onDeleteTx,
-  showToast, getAccountStats,
+  onAddTxForAccount, showToast, getAccountStats
 }) {
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [reportSearch, setReportSearch] = useState('');
-  const [exporting, setExporting] = useState(false);
-  const reportRef = useRef(null);
+  const [selectedId, setSelectedId] = useState(null);
+  const [accSearch, setAccSearch] = useState('');
+  const [txSearch, setTxSearch] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const pdfRef = useRef(null);
 
-  if (accounts.length === 0) {
+  const activeId = selectedId || reportAccountId || null;
+  const activeAcc = accounts.find((a) => a.id === activeId);
+
+  const currencyTotals = useMemo(() => {
+    const map = {};
+    accounts.forEach((a) => {
+      const st = getAccountStats(a.id);
+      if (!map[a.currency]) map[a.currency] = { inc: 0, exp: 0, net: 0, count: 0 };
+      map[a.currency].inc += st.inc;
+      map[a.currency].exp += st.exp;
+      map[a.currency].net += st.net;
+      map[a.currency].count += 1;
+    });
+    return Object.entries(map);
+  }, [accounts, getAccountStats]);
+
+  if (!activeAcc) {
+    const list = accounts.filter((a) =>
+      a.name.toLowerCase().includes(accSearch.toLowerCase()) ||
+      (a.type || '').toLowerCase().includes(accSearch.toLowerCase())
+    );
     return (
-      <main className="reports-view">
-        <div className="card empty-state"><p>لا توجد حسابات مضافة بعد.</p></div>
-      </main>
+      <div className="accounts-hub">
+        {currencyTotals.length > 0 && (
+          <div className="card">
+            <h3 className="card-title">ملخص الأرصدة حسب العملة</h3>
+            {currencyTotals.map(([cur, v]) => (
+              <div key={cur} className="debt-currency-row">
+                <div><strong>{cur}</strong> <small className="muted">({v.count} حساب)</small></div>
+                <div className="debt-currency-nums">
+                  <span className="txt-green">+{fmt(v.inc)}</span>
+                  <span className="txt-red">-{fmt(v.exp)}</span>
+                  <strong>الصافي: {fmt(v.net)}</strong>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="card">
+          <h3 className="card-title">جميع الحسابات ({accounts.length})</h3>
+          <input className="search-input" placeholder="ابحث باسم الحساب أو النوع..." value={accSearch} onChange={(e) => setAccSearch(e.target.value)} />
+          {list.length === 0 ? <p className="empty-msg">لا توجد حسابات مطابقة.</p> : (
+            <div className="acc-grid">
+              {list.map((acc) => {
+                const st = getAccountStats(acc.id);
+                return (
+                  <div key={acc.id} className="acc-item-card" onClick={() => { setSelectedId(acc.id); setReportAccountId(acc.id); }}>
+                    <div className="acc-item-top">
+                      <div><strong>{acc.name}</strong> <span className="badge badge-paid">{acc.type}</span></div>
+                      <span className="muted">{acc.currency}</span>
+                    </div>
+                    <div className="acc-item-stats">
+                      <span className="txt-green">دخل: {fmt(st.inc)}</span>
+                      <span className="txt-red">خرج: {fmt(st.exp)}</span>
+                      <strong className={st.net >= 0 ? 'txt-green' : 'txt-red'}>
+                        {st.net > 0 ? `له: ${fmt(st.net)}` : st.net < 0 ? `عليه: ${fmt(Math.abs(st.net))}` : 'متوازن: 0'}
+                      </strong>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
     );
   }
+  const stats = getAccountStats(activeAcc.id);
+  const filteredTx = stats.list.filter((t) => {
+    if (fromDate && t.date < fromDate) return false;
+    if (toDate && t.date > toDate) return false;
+    if (txSearch.trim()) {
+      const q = txSearch.trim().toLowerCase();
+      return (t.source || '').toLowerCase().includes(q) || (t.notes || '').toLowerCase().includes(q);
+    }
+    return true;
+  });
 
-  const currencyTotals = accounts.reduce((map, acc) => {
-    if (!map[acc.currency]) map[acc.currency] = { inc: 0, exp: 0, net: 0, count: 0 };
-    const st = getAccountStats(acc.id);
-    map[acc.currency].inc += st.inc; map[acc.currency].exp += st.exp;
-    map[acc.currency].net += st.net; map[acc.currency].count += 1;
-    return map;
-  }, {});
-
-  const selectedAccount = accounts.find((a) => a.id === reportAccountId) || accounts[0];
-  const stats = getAccountStats(selectedAccount.id, dateFrom, dateTo, reportSearch);
-
-  const exportToExcel = async () => {
-    try {
-      setExporting(true);
-      const rows = stats.list.map((t) => ({
-        التاريخ: t.date, النوع: t.kind === 'income' ? 'دخل' : 'خرج',
-        المصدر: t.source, المبلغ: t.amount, الرصيد: t.runningBalance,
-        العملة: selectedAccount.currency, ملاحظات: t.note || '-',
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'كشف حساب');
-      const b64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
-      await saveAndShareBase64(`كشف_حساب_${selectedAccount.name}.xlsx`, b64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      showToast('تم تجهيز ملف Excel');
-    } catch { showToast('تعذر تصدير Excel'); }
-    finally { setExporting(false); }
+  const handleExcel = async () => {
+    try { await exportAccountExcel(activeAcc, filteredTx); showToast('تم تجهيز ملف Excel'); }
+    catch { showToast('تعذر تصدير Excel'); }
   };
 
-  const exportToPDF = async () => {
-    if (!reportRef.current) return;
-    try {
-      setExporting(true);
-      showToast('جاري تجهيز ملف PDF...');
-      const canvas = await html2canvas(reportRef.current, { scale: 2, backgroundColor: '#ffffff' });
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfW = pdf.internal.pageSize.getWidth();
-      const pdfH = (canvas.height * pdfW) / canvas.width;
-      pdf.addImage(imgData, 'PNG', 0, 5, pdfW, pdfH);
-      const b64 = pdf.output('datauristring').split(',')[1];
-      await saveAndShareBase64(`كشف_حساب_${selectedAccount.name}.pdf`, b64, 'application/pdf');
-      showToast('تم تجهيز ملف PDF');
-    } catch { showToast('تعذر تصدير PDF'); }
-    finally { setExporting(false); }
+  const handlePdf = async () => {
+    try { await exportAccountPdf(pdfRef.current, `كشف_${activeAcc.name}.pdf`); showToast('تم تجهيز ملف PDF'); }
+    catch { showToast('تعذر تصدير PDF'); }
   };
 
-  const shareWhatsApp = () => {
-    const stText = stats.net > 0 ? 'له' : stats.net < 0 ? 'عليه' : 'متوازن';
-    const msg = `*كشف حساب: ${selectedAccount.name}*\nالدخل: ${stats.inc}\nالخرج: ${stats.exp}\nالصافي (${stText}): ${Math.abs(stats.net)} ${selectedAccount.currency}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  const handleWA = () => {
+    const txt = `كشف حساب: ${activeAcc.name} (${activeAcc.currency})\nالدخل: ${fmt(stats.inc)}\nالخرج: ${fmt(stats.exp)}\nالصافي: ${fmt(stats.net)}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
   };
+
   return (
-    <main className="reports-view">
-      <section className="no-print">
-        <h3 className="section-title">الداشبورد العام (ملخص حسب العملة)</h3>
-        <div className="currency-grid">
-          {Object.entries(currencyTotals).map(([curr, tot]) => (
-            <div key={curr} className="card currency-card">
-              <div className="curr-head"><strong>{curr}</strong><span className="badge">{tot.count} حسابات</span></div>
-              <div className="curr-row"><span className="txt-green">دخل: {tot.inc.toLocaleString()}</span><span className="txt-red">خرج: {tot.exp.toLocaleString()}</span></div>
-              <div className="curr-net">الصافي: <strong>{tot.net.toLocaleString()}</strong></div>
-            </div>
-          ))}
+    <div className="account-detail-view">
+      <div className="detail-topbar">
+        <button type="button" className="back-btn" onClick={() => { setSelectedId(null); setReportAccountId(''); }}>← رجوع للحسابات</button>
+        <div className="detail-actions">
+          <button type="button" className="btn-sm btn-edit" onClick={() => onEditAccount(activeAcc)}>تعديل</button>
+          <button type="button" className="btn-sm btn-del" onClick={() => { onDeleteAccount(activeAcc.id); setSelectedId(null); }}>حذف</button>
         </div>
-      </section>
-
-      <div className="card report-selector no-print">
-        <div className="selector-head">
-          <label>تحديد الحساب:</label>
-          <div className="acc-header-btns">
-            <button type="button" className="btn-edit-acc" onClick={() => onEditAccount(selectedAccount)}>تعديل</button>
-            <button type="button" className="btn-del-acc" onClick={() => onDeleteAccount(selectedAccount.id)}>حذف</button>
-          </div>
-        </div>
-        <select value={selectedAccount.id} onChange={(e) => setReportAccountId(e.target.value)}>
-          {accounts.map((acc) => <option key={acc.id} value={acc.id}>{acc.name} ({acc.type}) - {acc.currency}</option>)}
-        </select>
-        <div className="filters-row">
-          <div><small>من تاريخ</small><input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} /></div>
-          <div><small>إلى تاريخ</small><input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} /></div>
-        </div>
-        <input type="text" className="search-input" placeholder="بحث في العمليات..." value={reportSearch} onChange={(e) => setReportSearch(e.target.value)} />
       </div>
 
-      <div ref={reportRef} className="printable-report">
-        <div className="card report-header-card">
-          <h2>كشف حساب: {selectedAccount.name}</h2>
-          <p className="meta-line">النوع: <strong>{selectedAccount.type}</strong> | العملة: <strong>{selectedAccount.currency}</strong></p>
-          <div className="dashboard-cards">
-            <div className="dash-card income-card"><span>الدخل</span><strong>{stats.inc.toLocaleString()}</strong></div>
-            <div className="dash-card expense-card"><span>الخرج</span><strong>{stats.exp.toLocaleString()}</strong></div>
-            <div className="dash-card balance-card"><span>الصافي ({stats.net > 0 ? 'له' : stats.net < 0 ? 'عليه' : 'متوازن'})</span><strong>{Math.abs(stats.net).toLocaleString()}</strong></div>
-          </div>
-        </div>
+      <div className="debt-actions-row">
+        <button type="button" className="tile-btn debt-btn-for" onClick={() => onAddTxForAccount(activeAcc.id, 'income')}>+ تسجيل دخل</button>
+        <button type="button" className="tile-btn debt-btn-on" onClick={() => onAddTxForAccount(activeAcc.id, 'expense')}>- تسجيل خرج</button>
+      </div>
 
-        <div className="card">
-          <h3>جدول العمليات ({stats.list.length})</h3>
-          <div className="table-wrapper">
-            <table>
-              <thead><tr><th>التاريخ</th><th>النوع</th><th>المصدر</th><th>المبلغ</th><th>الرصيد</th><th className="no-print">إجراء</th></tr></thead>
-              <tbody>
-                {stats.list.map((t) => (
-                  <tr key={t.id}>
-                    <td>{t.date}</td>
-                    <td className={t.kind === 'income' ? 'txt-green' : 'txt-red'}>{t.kind === 'income' ? 'دخل' : 'خرج'}</td>
-                    <td>{t.source}</td><td>{t.amount.toLocaleString()}</td>
-                    <td className={t.runningBalance >= 0 ? 'txt-green' : 'txt-red'}>{t.runningBalance.toLocaleString()}</td>
-                    <td className="no-print action-cell">
-                      <button type="button" className="btn-edit" onClick={() => onEditTx(t)}>✎</button>
-                      <button type="button" className="btn-del" onClick={() => onDeleteTx(t.id)}>✕</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+      <div ref={pdfRef} className="card">
+        <h3 className="card-title">كشف حساب: {activeAcc.name}</h3>
+        <div className="debt-meta">النوع: {activeAcc.type} | العملة: {activeAcc.currency}</div>
+        <div className="kpi-row-3">
+          <div className="kpi-box"><small>الدخل</small><strong className="txt-green">{fmt(stats.inc)}</strong></div>
+          <div className="kpi-box"><small>الخرج</small><strong className="txt-red">{fmt(stats.exp)}</strong></div>
+          <div className="kpi-box"><small>الصافي</small><strong>{fmt(stats.net)}</strong></div>
+        </div>
+        <div className="filter-row-2">
+          <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+          <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+        </div>
+        <input className="search-input" placeholder="بحث في عمليات الحساب..." value={txSearch} onChange={(e) => setTxSearch(e.target.value)} />
+        {filteredTx.length === 0 ? <p className="empty-msg">لا توجد عمليات مسجلة.</p> : (
+          <div className="tx-table-wrap">
+            <table className="tx-table">
+              <thead><tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th>المبلغ</th><th>الرصيد</th><th>إجراء</th></tr></thead>
+              <tbody>{filteredTx.map((t) => (
+                <tr key={t.id}>
+                  <td>{t.date}</td>
+                  <td className={t.kind === 'income' ? 'txt-green' : 'txt-red'}>{t.kind === 'income' ? 'دخل' : 'خرج'}</td>
+                  <td>{t.source || t.notes || '-'}</td>
+                  <td>{fmt(t.amount)}</td>
+                  <td>{fmt(t.runningBalance)}</td>
+                  <td>
+                    <button type="button" className="btn-sm btn-edit" onClick={() => onEditTx(t)}>✎</button>{' '}
+                    <button type="button" className="btn-sm btn-del" onClick={() => onDeleteTx(t.id)}>✕</button>
+                  </td>
+                </tr>
+              ))}</tbody>
             </table>
           </div>
-        </div>
+        )}
       </div>
 
-      <div className="card export-footer no-print">
-        <div className="export-buttons">
-          <button type="button" className="btn-export excel" disabled={exporting} onClick={exportToExcel}>Excel</button>
-          <button type="button" className="btn-export pdf" disabled={exporting} onClick={exportToPDF}>PDF</button>
-          <button type="button" className="btn-export wa" onClick={shareWhatsApp}>واتساب</button>
-        </div>
+      <div className="export-row-3">
+        <button type="button" className="btn-sm btn-teal" onClick={handleExcel}>Excel</button>
+        <button type="button" className="btn-sm btn-del" onClick={handlePdf}>PDF</button>
+        <button type="button" className="btn-sm btn-wa" onClick={handleWA}>واتساب</button>
       </div>
-    </main>
+    </div>
   );
 }
