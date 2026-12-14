@@ -26,10 +26,11 @@ async function shareFile(base64, fileName, mime) {
 export async function exportAccountExcel(acc, txs) {
   const rows = txs.map((t) => ({
     'التاريخ': sanitizeCell(t.date),
-    'التفاصيل': sanitizeCell([t.source, t.notes].filter(Boolean).join(' - ')),
-    'عليه': t.kind === 'expense' ? Number(t.amount) || 0 : 0,
-    'له': t.kind === 'income' ? Number(t.amount) || 0 : 0,
-    'الرصيد': Number(t.runningBalance) || 0
+    'المبلغ': Number(t.amount) || 0,
+    'دخل': t.kind === 'income' ? Number(t.amount) || 0 : 0,
+    'خرج': t.kind === 'expense' ? Number(t.amount) || 0 : 0,
+    'تفاصيل المبلغ': sanitizeCell([t.source, t.notes].filter(Boolean).join(' - ')),
+    'الرصيد التراكمي': Number(t.runningBalance) || 0
   }));
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
@@ -42,21 +43,21 @@ export async function exportAccountPdf(acc, stats, txs) {
   wrap.dir = 'rtl';
   wrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;background:#fff;padding:28px;font-family:sans-serif;color:#0f172a;box-sizing:border-box;';
   const rowsHtml = txs.map((t) => {
-    const det = esc([t.source, t.notes].filter(Boolean).join(' - '));
-    const on = t.kind === 'expense' ? fmt(t.amount) : '0';
-    const forMe = t.kind === 'income' ? fmt(t.amount) : '0';
+    const det = esc([t.source, t.notes].filter(Boolean).join(' - ') || '-');
+    const incCol = t.kind === 'income' ? fmt(t.amount) : '0';
+    const expCol = t.kind === 'expense' ? fmt(t.amount) : '0';
     const balCol = t.runningBalance < 0 ? '#b91c1c' : '#15803d';
-    return `<tr><td>${esc(t.date)}</td><td>${det}</td><td>${on}</td><td>${forMe}</td><td style="color:${balCol};font-weight:700">${fmt(Math.abs(t.runningBalance))}</td></tr>`;
+    return `<tr><td>${esc(t.date)}</td><td><b>${fmt(t.amount)}</b></td><td style="color:#15803d">${incCol}</td><td style="color:#b91c1c">${expCol}</td><td>${det}</td><td style="color:${balCol};font-weight:700">${fmt(t.runningBalance)}</td></tr>`;
   }).join('');
-  const statusLbl = stats.net > 0 ? 'له' : stats.net < 0 ? 'عليه' : 'متوازن';
+  const statusLbl = stats.net > 0 ? 'صافي دخل' : stats.net < 0 ? 'صافي خرج' : 'متوازن';
   const netBg = stats.net < 0 ? '#fca5a5' : '#bbf7d0';
   const today = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
   wrap.innerHTML = `
     <style>
       .r-hdr{display:flex;justify-content:space-between;align-items:center;font-size:11px;line-height:1.5;margin-bottom:8px}
       .r-title{text-align:center;color:#1d4ed8;font-size:15px;font-weight:800;text-decoration:underline;margin-bottom:10px}
-      .r-tbl{width:100%;border-collapse:collapse;font-size:12px;text-align:center}
-      .r-tbl th,.r-tbl td{border:1px solid #64748b;padding:7px 6px}
+      .r-tbl{width:100%;border-collapse:collapse;font-size:11.5px;text-align:center}
+      .r-tbl th,.r-tbl td{border:1px solid #64748b;padding:7px 5px}
       .r-tbl th{background:#cbd5e1;color:#1e3a8a;font-weight:800}
       .r-sum{background:#e2e8f0;font-weight:800}
       .r-ftr{display:flex;justify-content:space-between;border-top:1px solid #94a3b8;margin-top:24px;padding-top:6px;font-size:10px;color:#475569}
@@ -68,11 +69,11 @@ export async function exportAccountPdf(acc, stats, txs) {
     </div>
     <div class="r-title">كشف حساب - ${esc(acc.name)} (${esc(acc.currency)})</div>
     <table class="r-tbl">
-      <thead><tr><th>التاريخ</th><th>التفاصيل</th><th>عليه</th><th>له</th><th>الرصيد</th></tr></thead>
+      <thead><tr><th>التاريخ</th><th>المبلغ</th><th>دخل</th><th>خرج</th><th>تفاصيل المبلغ</th><th>الرصيد التراكمي</th></tr></thead>
       <tbody>
-        ${rowsHtml || '<tr><td colspan="5">لا توجد عمليات</td></tr>'}
-        <tr class="r-sum"><td colspan="2" style="color:#1e3a8a">إجمالي العمليات</td><td style="color:#b91c1c">${fmt(stats.exp)}</td><td style="color:#15803d">${fmt(stats.inc)}</td><td></td></tr>
-        <tr><td colspan="2" style="color:#1e3a8a;font-weight:800">الرصيد الإجمالي - ${statusLbl}</td><td colspan="3" style="background:${netBg};font-weight:800">${fmt(Math.abs(stats.net))} ${esc(acc.currency)}</td></tr>
+        ${rowsHtml || '<tr><td colspan="6">لا توجد عمليات</td></tr>'}
+        <tr class="r-sum"><td colspan="2" style="color:#1e3a8a">إجمالي العمليات</td><td style="color:#15803d">${fmt(stats.inc)}</td><td style="color:#b91c1c">${fmt(stats.exp)}</td><td colspan="2"></td></tr>
+        <tr><td colspan="2" style="color:#1e3a8a;font-weight:800">الرصيد الإجمالي - ${statusLbl}</td><td colspan="4" style="background:${netBg};font-weight:800">${fmt(stats.net)} ${esc(acc.currency)}</td></tr>
       </tbody>
     </table>
     <div class="r-ftr"><span>تطبيق مصروفاتي</span><span>1 / 1</span><span>${today}</span></div>`;
