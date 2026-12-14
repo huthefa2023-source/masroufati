@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import EditableDropdown from './EditableDropdown';
 import { uid } from '../utils/ledgerCore';
+import { pickPhoneFromContacts } from '../utils/contactPicker';
 
 const todayStr = () => new Date().toISOString().split('T')[0];
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -136,7 +137,7 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
         <form className="card debt-form" onSubmit={saveDebt}>
           <h3 className="form-title">{editingId ? 'تعديل بيانات الدين' : (modalDir === 'for_me' ? 'تسجيل دين لي' : 'تسجيل دين عليّ')}</h3>
           <div className="field"><label>اسم الشخص / الجهة</label><EditableDropdown value={form.person} onChange={(v) => setForm({ ...form, person: v })} options={peopleList} placeholder="اكتب أو اختر الاسم" /></div>
-          <div className="field"><label>رقم الهاتف للتنبيه (اختياري)</label><input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="77xxxxxxx" /></div>
+          <div className="field"><label>رقم الهاتف للتنبيه (اختياري)</label><div className="phone-input-wrap"><input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="77xxxxxxx" /><button type="button" className="contact-pick-btn" title="اختيار من جهات الاتصال" onClick={async () => { const c = await pickPhoneFromContacts(); if (c) { setForm((prev) => ({ ...prev, phone: c.phone, person: prev.person.trim() ? prev.person : (c.name || prev.person) })); } }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></button></div></div>
           <div className="field"><label>المبلغ</label><input type="number" inputMode="decimal" min="0.01" step="any" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="0" /></div>
           <div className="field"><label>العملة</label><select className="select-input" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>{currencies.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
           <div className="field"><label>تاريخ الدين</label><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>

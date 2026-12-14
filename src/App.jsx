@@ -6,6 +6,7 @@ import EditableDropdown from './components/EditableDropdown';
 import ReportsView from './components/ReportsView';
 import DebtsView from './components/DebtsView';
 import AboutView from './components/AboutView';
+import { pickPhoneFromContacts } from './utils/contactPicker';
 import ErrorBoundary from './components/ErrorBoundary';
 import { uid, safeParseLS, getAccountStats as calcAccStats, calcHeroStats, validateBackupPayload, utf8ToBase64 } from './utils/ledgerCore';
 import './App.css';
@@ -257,7 +258,7 @@ export default function App() {
               <div className="field"><label>اسم الحساب / الشخص</label><input required value={accName} onChange={(e) => setAccName(e.target.value)} placeholder="مثال: حسابي الشخصي، صالح..." /></div>
               <div className="field"><label>نوع الحساب</label><select className="select-input" value={accType} onChange={(e) => setAccType(e.target.value)}>{ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}</select></div>
               <div className="field"><label>العملة</label><select className="select-input" value={accCurrency} onChange={(e) => setAccCurrency(e.target.value)}>{currencies.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
-              <div className="field"><label>رقم الهاتف (اختياري)</label><input type="tel" value={accPhone} onChange={(e) => setAccPhone(e.target.value)} placeholder="77xxxxxxx" /></div>
+              <div className="field"><label>رقم الهاتف (اختياري)</label><div className="phone-input-wrap"><input type="tel" value={accPhone} onChange={(e) => setAccPhone(e.target.value)} placeholder="77xxxxxxx" /><button type="button" className="contact-pick-btn" title="اختيار من جهات الاتصال" onClick={async () => { const c = await pickPhoneFromContacts(); if (c) { setAccPhone(c.phone); if (!accName.trim() && c.name) setAccName(c.name); } }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></button></div></div>
               <button type="submit" className="full-submit-btn btn-income">حفظ الحساب</button>
             </form>
           </div>

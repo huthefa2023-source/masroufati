@@ -235,3 +235,8 @@ th { background: #f8fafc; }
 .pill-action { border: none; border-radius: 999px; padding: 13px; color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.14); }
 .pill-in { background: #2e7d32; }
 .pill-out { background: #c62828; }
+
+.phone-input-wrap { position: relative; display: flex; align-items: center; width: 100%; }
+.phone-input-wrap input { padding-left: 44px !important; }
+.contact-pick-btn { position: absolute; left: 6px; width: 34px; height: 34px; border: none; border-radius: 10px; background: #ecfdf5; color: #0f766e; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.contact-pick-btn:active { background: #ccfbf1; }
