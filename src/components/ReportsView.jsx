@@ -99,7 +99,7 @@ export default function ReportsView({
   };
 
   const handlePdf = async () => {
-    try { await exportAccountPdf(pdfRef.current, `كشف_${activeAcc.name}.pdf`); showToast('تم تجهيز ملف PDF'); }
+    try { await exportAccountPdf(activeAcc, stats, filteredTx); showToast('تم تجهيز ملف PDF'); }
     catch { showToast('تعذر تصدير PDF'); }
   };
 
