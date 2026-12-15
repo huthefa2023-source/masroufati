@@ -9,6 +9,8 @@ import AboutView from './components/AboutView';
 import { pickPhoneFromContacts } from './utils/contactPicker';
 import ErrorBoundary from './components/ErrorBoundary';
 import BackupAlertModal from './components/BackupAlertModal';
+import LockScreen from './components/LockScreen';
+import { hashPin } from './utils/securityAndNotify';
 import { uid, safeParseLS, getAccountStats as calcAccStats, calcHeroStats, validateBackupPayload, utf8ToBase64 } from './utils/ledgerCore';
 import './App.css';
 
@@ -31,6 +33,10 @@ export default function App() {
   const [heroCurrency, setHeroCurrency] = useState(currencies[0]);
   const [toastMsg, setToastMsg] = useState('');
   const [confirmDialog, setConfirmDialog] = useState(null);
+  const [pinHash, setPinHash] = useState(() => localStorage.getItem('masroufati_pin_hash') || '');
+  const [bioEnabled, setBioEnabled] = useState(() => localStorage.getItem('masroufati_bio_enabled') === '1');
+  const [locked, setLocked] = useState(() => Boolean(localStorage.getItem('masroufati_pin_hash')));
+  const [newPin, setNewPin] = useState('');
   const [showBackupAlert, setShowBackupAlert] = useState(() => localStorage.getItem('masroufati_hide_backup_alert') !== '1');
 
   const [editingTxId, setEditingTxId] = useState(null);
@@ -177,7 +183,7 @@ export default function App() {
   const usedCurrencies = [...new Set([heroCurrency, ...accounts.map((a) => a.currency)])];
 
   return (
-    <ErrorBoundary><ErrorBoundary><div className="app-shell" dir="rtl">
+    <ErrorBoundary><ErrorBoundary>{locked && pinHash ? <LockScreen pinHash={pinHash} bioEnabled={bioEnabled} onUnlock={() => setLocked(false)} /> : <div className="app-shell" dir="rtl">
       <header className="top-appbar no-print">
         <div className="top-appbar-center"><h1>مصروفاتي</h1></div>
       </header>
@@ -272,6 +278,15 @@ export default function App() {
         {!activeModal && activeTab === 'settings' && (
           <div className="settings-wrap">
             <div className="card">
+              <h3 className="card-title">الأمان وقفل التطبيق (PIN والبصمة)</h3>
+              <div className="field"><label>{pinHash ? 'تغيير الرقم السري (4 أرقام)' : 'تعيين رقم سري (4 أرقام)'}</label><input type="password" inputMode="numeric" maxLength={4} value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/[^0-9]/g, ''))} placeholder="****" /></div>
+              <div className="debt-actions-row">
+                <button type="button" className="btn-sm btn-teal" onClick={async () => { if (newPin.length !== 4) return showToast('أدخل 4 أرقام'); const h = await hashPin(newPin); localStorage.setItem('masroufati_pin_hash', h); setPinHash(h); setNewPin(''); showToast('تم تفعيل القفل'); }}>حفظ القفل</button>
+                {pinHash && <button type="button" className="btn-sm btn-del" onClick={() => { localStorage.removeItem('masroufati_pin_hash'); localStorage.removeItem('masroufati_bio_enabled'); setPinHash(''); setBioEnabled(false); showToast('تم إلغاء القفل'); }}>إلغاء القفل</button>}
+              </div>
+              {pinHash && <label className="notify-check"><input type="checkbox" checked={bioEnabled} onChange={(e) => { const v = e.target.checked; setBioEnabled(v); localStorage.setItem('masroufati_bio_enabled', v ? '1' : '0'); }} /><span>تفعيل الفتح بالبصمة</span></label>}
+            </div>
+            <div className="card">
               <h3 className="card-title">النسخ الاحتياطي والاستعادة</h3>
               <div className="debt-actions-row">
                 <button type="button" className="tile-btn debt-btn-for" onClick={exportBackup}>حفظ نسخة احتياطية</button>
@@ -289,6 +304,6 @@ export default function App() {
         <button className={activeTab === 'debts' ? 'bottom-tab active' : 'bottom-tab'} onClick={() => { setActiveTab('debts'); setActiveModal(null); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>الديون</span></button>
         <button className={activeTab === 'settings' ? 'bottom-tab active' : 'bottom-tab'} onClick={() => { setActiveTab('settings'); setActiveModal(null); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>الضبط</span></button>
       </nav>
-    </div></ErrorBoundary></ErrorBoundary>
+    </div>}</ErrorBoundary></ErrorBoundary>
   );
 }

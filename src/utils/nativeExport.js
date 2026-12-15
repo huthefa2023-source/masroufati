@@ -94,3 +94,49 @@ export async function exportAccountPdf(acc, stats, txs) {
     document.body.removeChild(wrap);
   }
 }
+
+export async function exportDebtsExcel(debts) {
+  const rows = debts.map((d) => ({
+    'التاريخ': sanitizeCell(d.date),
+    'الشخص': sanitizeCell(d.person),
+    'النوع': d.direction === 'for_me' ? 'دين لي' : 'دين عليّ',
+    'الإجمالي': Number(d.amount) || 0,
+    'المسدد': Number(d.paid || 0),
+    'المتبقي': Math.max(0, Number(d.amount) - Number(d.paid || 0)),
+    'العملة': sanitizeCell(d.currency),
+    'الاستحقاق': sanitizeCell(d.dueDate || '-'),
+    'ملاحظات': sanitizeCell(d.notes || '')
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'الديون');
+  await shareFile(XLSX.write(wb, { bookType: 'xlsx', type: 'base64' }), 'تقرير_الديون.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+
+export async function exportDebtsPdf(debts) {
+  const wrap = document.createElement('div');
+  wrap.dir = 'rtl';
+  wrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;background:#fff;padding:28px;font-family:sans-serif;color:#0f172a;box-sizing:border-box;';
+  const rowsHtml = debts.map((d) => {
+    const rem = Math.max(0, Number(d.amount) - Number(d.paid || 0));
+    const dir = d.direction === 'for_me' ? '<span style="color:#15803d">دين لي</span>' : '<span style="color:#b91c1c">دين عليّ</span>';
+    return `<tr><td>${esc(d.date)}</td><td><b>${esc(d.person)}</b></td><td>${dir}</td><td>${fmt(d.amount)}</td><td>${fmt(d.paid || 0)}</td><td><b>${fmt(rem)} ${esc(d.currency)}</b></td><td>${esc(d.dueDate || '-')}</td></tr>`;
+  }).join('');
+  wrap.innerHTML = `
+    <style>.r-tbl{width:100%;border-collapse:collapse;font-size:11.5px;text-align:center}.r-tbl th,.r-tbl td{border:1px solid #64748b;padding:7px 5px}.r-tbl th{background:#cbd5e1;color:#1e3a8a}</style>
+    <div style="text-align:center;color:#0f766e;font-size:17px;font-weight:800;margin-bottom:12px">تقرير الديون الشامل - تطبيق مصروفاتي</div>
+    <table class="r-tbl"><thead><tr><th>التاريخ</th><th>الشخص</th><th>النوع</th><th>المبلغ</th><th>المسدد</th><th>المتبقي</th><th>الاستحقاق</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="7">لا توجد ديون</td></tr>'}</tbody></table>`;
+  document.body.appendChild(wrap);
+  try {
+    const canvas = await html2canvas(wrap, { scale: 2, backgroundColor: '#ffffff' });
+    const img = canvas.toDataURL('image/png');
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const w = pdf.internal.pageSize.getWidth();
+    const h = pdf.internal.pageSize.getHeight();
+    const imgH = (canvas.height * w) / canvas.width;
+    let left = imgH; let pos = 0;
+    pdf.addImage(img, 'PNG', 0, pos, w, imgH); left -= h;
+    while (left > 0) { pos -= h; pdf.addPage(); pdf.addImage(img, 'PNG', 0, pos, w, imgH); left -= h; }
+    await shareFile(pdf.output('datauristring').split(',')[1], 'تقرير_الديون.pdf', 'application/pdf');
+  } finally { document.body.removeChild(wrap); }
+}

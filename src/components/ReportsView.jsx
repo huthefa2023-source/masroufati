@@ -105,7 +105,7 @@ export default function ReportsView({
 
   const handleWA = () => {
     const txt = `كشف حساب: ${activeAcc.name} (${activeAcc.currency})\nالدخل: ${fmt(stats.inc)}\nالخرج: ${fmt(stats.exp)}\nالصافي: ${fmt(stats.net)}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+    const ph = (activeAcc.phone || "").replace(/[^0-9]/g, ""); window.open(ph ? `https://wa.me/${ph}?text=${encodeURIComponent(txt)}` : `https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank");
   };
 
   return (

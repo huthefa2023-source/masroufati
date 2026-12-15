@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react';
 import EditableDropdown from './EditableDropdown';
 import { uid } from '../utils/ledgerCore';
+import { syncDebtNotification, cancelDebtNotification } from '../utils/securityAndNotify';
+import { exportDebtsExcel, exportDebtsPdf } from '../utils/nativeExport';
 import { pickPhoneFromContacts } from '../utils/contactPicker';
 
 const todayStr = () => new Date().toISOString().split('T')[0];
@@ -105,6 +107,7 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
     } else {
       setDebts([item, ...debts]);
     }
+    syncDebtNotification(item);
     if (notifyOnSave) sendWA(item);
     setModalDir(null);
   };
@@ -115,7 +118,7 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
     if (!payDebt || isNaN(amt) || amt <= 0) return;
     const newPaid = Math.min(Number(payDebt.amount), Number(payDebt.paid || 0) + amt);
     const newRem = Math.max(0, Number(payDebt.amount) - newPaid);
-    setDebts(debts.map((d) => d.id !== payDebt.id ? d : { ...d, paid: newPaid, payments: [...(d.payments || []), { id: Date.now().toString(), amount: amt, date: todayStr(), note: payNote }] }));
+    const updated = { ...payDebt, paid: newPaid }; syncDebtNotification(updated); setDebts(debts.map((d) => d.id !== payDebt.id ? d : { ...d, paid: newPaid, payments: [...(d.payments || []), { id: uid(), amount: amt, date: todayStr(), note: payNote }] }));
     if (notifyPay) {
       const msg = payDebt.direction === 'for_me'
         ? `شكراً جزيلاً ${payDebt.person}، تم استلام مبلغ ${fmt(amt)} ${payDebt.currency} سداداً من الدين.${newRem === 0 ? ' تم سداد كامل المبلغ، جزاك الله خيراً!' : ` المتبقي: ${fmt(newRem)} ${payDebt.currency}.`}`
@@ -127,7 +130,7 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
   };
 
   const deleteDebt = (id) => {
-    if (window.confirm('هل تريد حذف هذا السجل نهائياً؟')) setDebts(debts.filter((d) => d.id !== id));
+    if (window.confirm('هل تريد حذف هذا السجل نهائياً؟')) { cancelDebtNotification(id); setDebts(debts.filter((d) => d.id !== id)); }
   };
 
   if (modalDir) {
@@ -191,6 +194,7 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
         </div>
       )}
 
+      <div className="export-row-2"><button type="button" className="btn-sm btn-teal" onClick={() => exportDebtsExcel(filtered)}>تصدير Excel للديون</button><button type="button" className="btn-sm btn-del" onClick={() => exportDebtsPdf(filtered)}>تصدير PDF للديون</button></div>
       <div className="debt-actions-row">
         <button className="tile-btn debt-btn-for" onClick={() => openAdd('for_me')}>+ دين لي (أقرضت)</button>
         <button className="tile-btn debt-btn-on" onClick={() => openAdd('on_me')}>- دين عليّ (استدنت)</button>
