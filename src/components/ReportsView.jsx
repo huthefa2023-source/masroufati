@@ -1,12 +1,13 @@
 import { useState, useRef, useMemo } from 'react';
 import { exportAccountExcel, exportAccountPdf } from '../utils/nativeExport';
+import AnalyticsCard from './AnalyticsCard';
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 export default function ReportsView({
-  accounts, reportAccountId, setReportAccountId,
+  accounts, transactions = [], heroCurrency, reportAccountId, setReportAccountId,
   onEditAccount, onDeleteAccount, onEditTx, onDeleteTx,
-  onAddTxForAccount, showToast, getAccountStats
+  onAddTxForAccount, onPreviewReceipt, showToast, getAccountStats
 }) {
   const [selectedId, setSelectedId] = useState(null);
   const [accSearch, setAccSearch] = useState('');
@@ -38,6 +39,7 @@ export default function ReportsView({
     );
     return (
       <div className="accounts-hub">
+        <AnalyticsCard accounts={accounts} transactions={transactions} currency={heroCurrency || accounts[0]?.currency || "ريال يمني (YER)"} />
         {currencyTotals.length > 0 && (
           <div className="card">
             <h3 className="card-title">ملخص الأرصدة حسب العملة</h3>
@@ -144,7 +146,7 @@ export default function ReportsView({
                 <tr key={t.id}>
                   <td>{t.date}</td>
                   <td className={t.kind === 'income' ? 'txt-green' : 'txt-red'}>{t.kind === 'income' ? 'دخل' : 'خرج'}</td>
-                  <td>{t.source || t.notes || '-'}</td>
+                  <td>{t.source || t.notes || '-'} {t.receiptImg && <button type="button" className="btn-sm btn-edit" onClick={() => onPreviewReceipt(t.receiptImg)}>🖼️</button>}</td>
                   <td>{fmt(t.amount)}</td>
                   <td>{fmt(t.runningBalance)}</td>
                   <td>
