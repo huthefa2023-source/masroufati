@@ -54,9 +54,21 @@ export default function App() {
   const [accPhone, setAccPhone] = useState('');
 
   
-  useEffect(() => { localStorage.setItem('masroufati_accounts_v1', JSON.stringify(accounts)); }, [accounts]);
-  useEffect(() => { localStorage.setItem('masroufati_tx_v1', JSON.stringify(transactions)); }, [transactions]);
-  useEffect(() => { localStorage.setItem('masroufati_debts_v1', JSON.stringify(debts)); }, [debts]);
+    useEffect(() => {
+    loadOrMigrateSqlite({ accounts, transactions, debts, budgets, recurring }).then((res) => {
+      if (res) {
+        if (res.accounts) setAccounts(res.accounts);
+        if (res.transactions) setTransactions(res.transactions);
+        if (res.debts) setDebts(res.debts);
+        if (res.budgets) setBudgets(res.budgets);
+        if (res.recurring) setRecurring(res.recurring);
+      }
+      setDbReady(true);
+    }).catch(() => setDbReady(true));
+  }, []);
+  useEffect(() => { localStorage.setItem('masroufati_accounts_v1', JSON.stringify(accounts)); if (dbReady) saveAccountsSql(accounts); }, [accounts]);
+  useEffect(() => { localStorage.setItem('masroufati_tx_v1', JSON.stringify(transactions)); if (dbReady) saveTransactionsSql(transactions); }, [transactions]);
+  useEffect(() => { localStorage.setItem('masroufati_debts_v1', JSON.stringify(debts)); if (dbReady) saveDebtsSql(debts); }, [debts]);
   useEffect(() => { localStorage.setItem('masroufati_currencies_v1', JSON.stringify(currencies)); }, [currencies]);
   useEffect(() => { localStorage.setItem('masroufati_inc_src_v1', JSON.stringify(incomeSources)); }, [incomeSources]);
   useEffect(() => { localStorage.setItem('masroufati_exp_src_v1', JSON.stringify(expenseSources)); }, [expenseSources]);
