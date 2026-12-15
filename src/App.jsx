@@ -12,6 +12,8 @@ import BackupAlertModal from './components/BackupAlertModal';
 import LockScreen from './components/LockScreen';
 import { hashPin } from './utils/securityAndNotify';
 import { uid, safeParseLS, getAccountStats as calcAccStats, calcHeroStats, validateBackupPayload, utf8ToBase64 } from './utils/ledgerCore';
+import { compressReceiptImage } from './utils/imageHelper';
+import { loadOrMigrateSqlite, saveAccountsSql, saveTransactionsSql, saveDebtsSql, saveKvSql } from './utils/sqliteStore';
 import './App.css';
 
 const DEFAULT_CURRENCIES = ['ريال يمني (YER)', 'ريال سعودي (SAR)', 'دولار أمريكي (USD)', 'درهم إماراتي (AED)', 'جنيه مصري (EGP)'];
@@ -46,6 +48,15 @@ export default function App() {
   const [txAmount, setTxAmount] = useState('');
   const [txDate, setTxDate] = useState(todayStr());
   const [txNotes, setTxNotes] = useState('');
+  const [txReceipt, setTxReceipt] = useState('');
+  const [previewReceipt, setPreviewReceipt] = useState('');
+  const [budgets, setBudgets] = useState(() => safeParseLS('masroufati_budgets_v1', {}));
+  const [budgetInput, setBudgetInput] = useState('');
+  const [recurring, setRecurring] = useState(() => safeParseLS('masroufati_recurring_v1', []));
+  const [recTitle, setRecTitle] = useState('');
+  const [recAmt, setRecAmt] = useState('');
+  const [recKind, setRecKind] = useState('expense');
+  const [dbReady, setDbReady] = useState(false);
 
   const [editingAccId, setEditingAccId] = useState(null);
   const [accName, setAccName] = useState('');
