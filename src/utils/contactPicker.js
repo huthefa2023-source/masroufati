@@ -4,12 +4,23 @@ import { Contacts } from '@capacitor-community/contacts';
 export async function pickPhoneFromContacts() {
   try {
     if (Capacitor.isNativePlatform()) {
-      const perm = await Contacts.requestPermissions();
-      if (perm.contacts !== 'granted') return null;
-      const { contact } = await Contacts.pickContact({ projection: { name: true, phones: true } });
-      const phone = contact?.phones?.[0]?.number || '';
-      const name = contact?.name?.display || '';
-      return phone ? { phone: phone.replace(/\s+/g, ''), name } : null;
+      let perm = await Contacts.checkPermissions();
+      if (perm.contacts !== 'granted') {
+        perm = await Contacts.requestPermissions();
+      }
+      if (perm.contacts !== 'granted') {
+        alert('يرجى السماح بالوصول إلى جهات الاتصال من إعدادات التطبيق');
+        return null;
+      }
+      const res = await Contacts.pickContact({ projection: { name: true, phones: true } });
+      const c = res?.contact;
+      const phone = c?.phones?.[0]?.number || '';
+      const name = c?.name?.display || '';
+      if (!phone) {
+        alert('جهة الاتصال المختارة لا تحتوي على رقم هاتف');
+        return null;
+      }
+      return { phone: phone.replace(/\s+/g, ''), name };
     }
     if ('contacts' in navigator && 'select' in navigator.contacts) {
       const res = await navigator.contacts.select(['name', 'tel'], { multiple: false });
@@ -17,8 +28,9 @@ export async function pickPhoneFromContacts() {
       const phone = c?.tel?.[0] || '';
       return phone ? { phone: phone.replace(/\s+/g, ''), name: c?.name?.[0] || '' } : null;
     }
-  } catch {
-    return null;
+    alert('اختيار جهات الاتصال يعمل داخل تطبيق الأندرويد');
+  } catch (err) {
+    alert('تعذر فتح جهات الاتصال: ' + (err?.message || err));
   }
   return null;
 }
