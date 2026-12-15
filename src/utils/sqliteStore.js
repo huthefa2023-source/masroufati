@@ -1,7 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
 
-const sqlite = new SQLiteConnection(CapacitorSQLite);
 let db = null;
 let queue = Promise.resolve();
 
@@ -13,19 +11,27 @@ const enqueue = (fn) => {
 export async function initSqliteDb() {
   if (!Capacitor.isNativePlatform()) return null;
   if (db) return db;
-  const ret = await sqlite.checkConnectionsConsistency();
-  const isConn = (await sqlite.isConnection('masroufati', false)).result;
-  db = (ret.result && isConn)
-    ? await sqlite.retrieveConnection('masroufati', false)
-    : await sqlite.createConnection('masroufati', false, 'no-encryption', 1, false);
-  await db.open();
-  await db.execute(`
-    CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, name TEXT, type TEXT, currency TEXT, phone TEXT);
-    CREATE TABLE IF NOT EXISTS transactions (id TEXT PRIMARY KEY, accountId TEXT, kind TEXT, source TEXT, amount REAL, date TEXT, notes TEXT, receiptImg TEXT);
-    CREATE TABLE IF NOT EXISTS debts (id TEXT PRIMARY KEY, person TEXT, phone TEXT, direction TEXT, amount REAL, paid REAL, currency TEXT, date TEXT, dueDate TEXT, notes TEXT, paymentsJson TEXT);
-    CREATE TABLE IF NOT EXISTS kv_store (k TEXT PRIMARY KEY, v TEXT);
-  `);
-  return db;
+  try {
+    const { CapacitorSQLite, SQLiteConnection } = await import('@capacitor-community/sqlite');
+    const sqlite = new SQLiteConnection(CapacitorSQLite);
+    const ret = await sqlite.checkConnectionsConsistency();
+    const isConn = (await sqlite.isConnection('masroufati', false)).result;
+    db = (ret.result && isConn)
+      ? await sqlite.retrieveConnection('masroufati', false)
+      : await sqlite.createConnection('masroufati', false, 'no-encryption', 1, false);
+    await db.open();
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, name TEXT, type TEXT, currency TEXT, phone TEXT);
+      CREATE TABLE IF NOT EXISTS transactions (id TEXT PRIMARY KEY, accountId TEXT, kind TEXT, source TEXT, amount REAL, date TEXT, notes TEXT, receiptImg TEXT);
+      CREATE TABLE IF NOT EXISTS debts (id TEXT PRIMARY KEY, person TEXT, phone TEXT, direction TEXT, amount REAL, paid REAL, currency TEXT, date TEXT, dueDate TEXT, notes TEXT, paymentsJson TEXT);
+      CREATE TABLE IF NOT EXISTS kv_store (k TEXT PRIMARY KEY, v TEXT);
+    `);
+    return db;
+  } catch (e) {
+    console.error('SQLite init failed:', e);
+    db = null;
+    return null;
+  }
 }
 
 export function saveAccountsSql(list) {
@@ -71,7 +77,6 @@ export async function loadOrMigrateSqlite(lsFallback) {
   const kvRes = await conn.query('SELECT k, v FROM kv_store');
   const kv = {};
   (kvRes.values || []).forEach((r) => { try { kv[r.k] = JSON.parse(r.v); } catch {} });
-
   if (!kv.migrated_v1) {
     if (lsFallback.accounts?.length) await saveAccountsSql(lsFallback.accounts);
     if (lsFallback.transactions?.length) await saveTransactionsSql(lsFallback.transactions);
@@ -81,7 +86,6 @@ export async function loadOrMigrateSqlite(lsFallback) {
     await saveKvSql('migrated_v1', true);
     return { ...lsFallback, migrated: true };
   }
-
   const accRes = await conn.query('SELECT * FROM accounts');
   const txRes = await conn.query('SELECT * FROM transactions');
   const debtRes = await conn.query('SELECT * FROM debts');
