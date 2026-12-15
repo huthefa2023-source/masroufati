@@ -146,7 +146,7 @@ export default function App() {
 
   const openNewTxModal = (kind) => {
     setEditingTxId(null); setTxKind(kind); setTxAccountName(accounts[0]?.name || '');
-    setTxSource(''); setTxAmount(''); setTxDate(todayStr()); setTxNotes(''); setActiveModal('tx');
+    setTxSource(''); setTxAmount(''); setTxDate(todayStr()); setTxNotes(''); setTxReceipt(''); setActiveModal('tx');
   };
 
   const openAddTxForAccount = (accId, kind) => {
@@ -159,7 +159,7 @@ export default function App() {
   const openEditTxModal = (t) => {
     const acc = accounts.find((a) => a.id === t.accountId);
     setEditingTxId(t.id); setTxKind(t.kind); setTxAccountName(acc?.name || '');
-    setTxSource(t.source || ''); setTxAmount(String(t.amount)); setTxDate(t.date); setTxNotes(t.notes || '');
+    setTxSource(t.source || ''); setTxAmount(String(t.amount)); setTxDate(t.date); setTxNotes(t.notes || ''); setTxReceipt(t.receiptImg || '');
     setActiveTab('main'); setActiveModal('tx');
   };
 
@@ -185,9 +185,9 @@ export default function App() {
       if (txKind === 'expense' && !expenseSources.includes(txSource.trim())) setExpenseSources([...expenseSources, txSource.trim()]);
     }
     if (editingTxId) {
-      setTransactions(transactions.map((t) => t.id === editingTxId ? { ...t, accountId: acc.id, kind: txKind, source: txSource.trim(), amount: amt, date: txDate, notes: txNotes } : t));
+      setTransactions(transactions.map((t) => t.id === editingTxId ? { ...t, accountId: acc.id, kind: txKind, source: txSource.trim(), amount: amt, date: txDate, notes: txNotes, receiptImg: txReceipt } : t));
     } else {
-      setTransactions([{ id: uid(), accountId: acc.id, kind: txKind, source: txSource.trim(), amount: amt, date: txDate, notes: txNotes }, ...transactions]);
+      setTransactions([{ id: uid(), accountId: acc.id, kind: txKind, source: txSource.trim(), amount: amt, date: txDate, notes: txNotes, receiptImg: txReceipt }, ...transactions]);
     }
     setActiveModal(null); showToast('تم الحفظ');
   };
@@ -213,6 +213,7 @@ export default function App() {
       </header>
       {toastMsg && <div className="toast show no-print">{toastMsg}</div>}
       <BackupAlertModal open={showBackupAlert} onBackup={exportBackup} onClose={() => setShowBackupAlert(false)} />
+      {previewReceipt && <div className="confirm-overlay no-print" onClick={() => setPreviewReceipt("")}><div className="confirm-box"><img src={previewReceipt} alt="فاتورة" style={{ width: "100%", borderRadius: 10 }} /><button type="button" className="btn-sm btn-teal" style={{ marginTop: 10 }} onClick={() => setPreviewReceipt("")}>إغلاق</button></div></div>}
       {confirmDialog && (
         <div className="confirm-overlay no-print"><div className="confirm-box"><p>{confirmDialog.message}</p><div className="confirm-actions"><button type="button" className="btn-confirm-yes" onClick={confirmDialog.onConfirm}>نعم</button><button type="button" className="btn-confirm-no" onClick={() => setConfirmDialog(null)}>إلغاء</button></div></div></div>
       )}
@@ -238,6 +239,17 @@ export default function App() {
               </div>
             </div>
 
+            {Number(budgets[heroCurrency]) > 0 && (() => {
+              const b = Number(budgets[heroCurrency]);
+              const mk = todayStr().slice(0, 7);
+              const mExp = transactions.filter((t) => t.kind === 'expense' && String(t.date).startsWith(mk) && accounts.find((x) => x.id === t.accountId)?.currency === heroCurrency).reduce((s, t) => s + t.amount, 0);
+              const pct = Math.min(100, Math.round((mExp / b) * 100));
+              const cls = pct >= 100 ? 'fill-out' : pct >= 75 ? 'fill-warn' : 'fill-in';
+              return (<div className="card budget-card"><div className="budget-top"><span>الميزانية الشهرية ({heroCurrency})</span><b>{fmt(mExp)} / {fmt(b)} ({pct}%)</b></div><div className="chart-track"><div className={`chart-fill ${cls}`} style={{ width: `${pct}%` }} /></div>{pct >= 90 && <small className="txt-red">{pct >= 100 ? 'تنبيه: تجاوزت سقف الميزانية!' : 'تنبيه: اقتربت من سقف الميزانية!'}</small>}</div>);
+            })()}
+            {recurring.filter((r) => r.lastMonth !== todayStr().slice(0, 7)).map((r) => (
+              <div key={r.id} className="alert-banner"><div className="alert-row"><span>التزام شهري: <b>{r.title}</b> ({fmt(r.amount)})</span><button type="button" className="btn-sm btn-teal" onClick={() => { const accId = accounts[0]?.id; if (!accId) return showToast('أضف حساباً أولاً'); setTransactions([{ id: uid(), accountId: accId, kind: r.kind, source: r.title, amount: Number(r.amount), date: todayStr(), notes: 'التزام متكرر' }, ...transactions]); setRecurring(recurring.map((x) => x.id === r.id ? { ...x, lastMonth: todayStr().slice(0, 7) } : x)); showToast('تم تسجيل الالتزام'); }}>تسجيل الآن</button></div></div>
+            ))}
             <section className="card">
               <div className="clients-header">
                 <h3>الحسابات</h3>
@@ -278,6 +290,7 @@ export default function App() {
               <div className="field"><label>المبلغ</label><input type="number" inputMode="decimal" min="0.01" step="any" required value={txAmount} onChange={(e) => setTxAmount(e.target.value)} placeholder="0" /></div>
               <div className="field"><label>التاريخ</label><input type="date" value={txDate} onChange={(e) => setTxDate(e.target.value)} /></div>
               <div className="field"><label>ملاحظات</label><input value={txNotes} onChange={(e) => setTxNotes(e.target.value)} placeholder="تفاصيل إضافية..." /></div>
+              <div className="field"><label>صورة الفاتورة / الإيصال (اختياري)</label><input type="file" accept="image/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { try { setTxReceipt(await compressReceiptImage(f)); showToast("تم إرفاق الصورة"); } catch { showToast("تعذر قراءة الصورة"); } } }} />{txReceipt && <img src={txReceipt} alt="فاتورة" className="receipt-thumb" />}</div>
               <button type="submit" className={`full-submit-btn ${txKind === 'income' ? 'btn-income' : 'btn-expense'}`}>حفظ</button>
             </form>
           </div>
@@ -297,7 +310,7 @@ export default function App() {
           </div>
         )}
 
-        {!activeModal && activeTab === 'accounts' && <ReportsView accounts={accounts} reportAccountId={reportAccountId} setReportAccountId={setReportAccountId} onEditAccount={openEditAccountModal} onDeleteAccount={(id) => setConfirmDialog({ message: 'حذف الحساب وكل عملياته؟', onConfirm: () => { setAccounts(accounts.filter((a) => a.id !== id)); setTransactions(transactions.filter((t) => t.accountId !== id)); setReportAccountId(''); setConfirmDialog(null); showToast('تم الحذف'); } })} onEditTx={openEditTxModal} onAddTxForAccount={openAddTxForAccount} onDeleteTx={(id) => setConfirmDialog({ message: 'حذف هذه العملية؟', onConfirm: () => { setTransactions(transactions.filter((t) => t.id !== id)); setConfirmDialog(null); showToast('تم الحذف'); } })} showToast={showToast} getAccountStats={getAccountStats} />}
+        {!activeModal && activeTab === 'accounts' && <ReportsView accounts={accounts} transactions={transactions} heroCurrency={heroCurrency} onPreviewReceipt={(img) => setPreviewReceipt(img)} reportAccountId={reportAccountId} setReportAccountId={setReportAccountId} onEditAccount={openEditAccountModal} onDeleteAccount={(id) => setConfirmDialog({ message: 'حذف الحساب وكل عملياته؟', onConfirm: () => { setAccounts(accounts.filter((a) => a.id !== id)); setTransactions(transactions.filter((t) => t.accountId !== id)); setReportAccountId(''); setConfirmDialog(null); showToast('تم الحذف'); } })} onEditTx={openEditTxModal} onAddTxForAccount={openAddTxForAccount} onDeleteTx={(id) => setConfirmDialog({ message: 'حذف هذه العملية؟', onConfirm: () => { setTransactions(transactions.filter((t) => t.id !== id)); setConfirmDialog(null); showToast('تم الحذف'); } })} showToast={showToast} getAccountStats={getAccountStats} />}
         {!activeModal && activeTab === 'debts' && <DebtsView debts={debts} setDebts={setDebts} currencies={currencies} setCurrencies={setCurrencies} />}
         {!activeModal && activeTab === 'settings' && (
           <div className="settings-wrap">
@@ -310,6 +323,21 @@ export default function App() {
                 <button type="button" className="btn-sm btn-teal" onClick={async () => { if (!editUser.trim() || !editPass.trim()) return showToast('أدخل الاسم وكلمة المرور'); const next = { username: editUser.trim(), passHash: await hashPin(editPass.trim()), bioEnabled: Boolean(authData?.bioEnabled) }; setAuthData(next); localStorage.setItem('masroufati_auth_v1', JSON.stringify(next)); setEditPass(''); showToast('تم تحديث بيانات الدخول'); }}>حفظ التعديل</button>
                 <button type="button" className="btn-sm btn-del" onClick={() => setLocked(true)}>تسجيل الخروج</button>
               </div>
+            </div>
+            <div className="card">
+              <h3 className="card-title">الميزانية الشهرية ({heroCurrency})</h3>
+              <div className="field"><label>تحديد سقف الصرف الشهري</label><input type="number" inputMode="decimal" value={budgetInput} onChange={(e) => setBudgetInput(e.target.value)} placeholder={String(budgets[heroCurrency] || 0)} /></div>
+              <button type="button" className="btn-sm btn-teal" onClick={() => { setBudgets({ ...budgets, [heroCurrency]: Number(budgetInput) || 0 }); setBudgetInput(''); showToast('تم حفظ الميزانية'); }}>حفظ الميزانية</button>
+            </div>
+            <div className="card">
+              <h3 className="card-title">الالتزامات المتكررة (راتب / إيجار / فواتير)</h3>
+              <div className="field"><label>اسم الالتزام</label><input value={recTitle} onChange={(e) => setRecTitle(e.target.value)} placeholder="مثال: إيجار، إنترنت، راتب..." /></div>
+              <div className="filter-row-2">
+                <input type="number" inputMode="decimal" value={recAmt} onChange={(e) => setRecAmt(e.target.value)} placeholder="المبلغ" />
+                <select className="select-input" value={recKind} onChange={(e) => setRecKind(e.target.value)}><option value="expense">مصروف</option><option value="income">دخل</option></select>
+              </div>
+              <button type="button" className="btn-sm btn-teal" onClick={() => { if (!recTitle.trim() || !(Number(recAmt) > 0)) return showToast('أدخل الاسم والمبلغ'); setRecurring([...recurring, { id: uid(), title: recTitle.trim(), amount: Number(recAmt), kind: recKind, lastMonth: '' }]); setRecTitle(''); setRecAmt(''); showToast('تمت الإضافة'); }}>+ إضافة التزام شهري</button>
+              {recurring.map((r) => <div key={r.id} className="alert-row" style={{ marginTop: 8 }}><span>{r.title} ({fmt(r.amount)})</span><button type="button" className="btn-sm btn-del" onClick={() => setRecurring(recurring.filter((x) => x.id !== r.id))}>حذف</button></div>)}
             </div>
             <div className="card">
               <h3 className="card-title">النسخ الاحتياطي والاستعادة</h3>
