@@ -53,6 +53,13 @@ export default function App() {
   const [accCurrency, setAccCurrency] = useState(currencies[0]);
   const [accPhone, setAccPhone] = useState('');
 
+    useEffect(() => {
+    const onVis = () => {
+      if (document.hidden && localStorage.getItem('masroufati_pin_hash')) setLocked(true);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
   useEffect(() => { localStorage.setItem('masroufati_accounts_v1', JSON.stringify(accounts)); }, [accounts]);
   useEffect(() => { localStorage.setItem('masroufati_tx_v1', JSON.stringify(transactions)); }, [transactions]);
   useEffect(() => { localStorage.setItem('masroufati_debts_v1', JSON.stringify(debts)); }, [debts]);
@@ -282,6 +289,7 @@ export default function App() {
               <div className="field"><label>{pinHash ? 'تغيير الرقم السري (4 أرقام)' : 'تعيين رقم سري (4 أرقام)'}</label><input type="password" inputMode="numeric" maxLength={4} value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/[^0-9]/g, ''))} placeholder="****" /></div>
               <div className="debt-actions-row">
                 <button type="button" className="btn-sm btn-teal" onClick={async () => { if (newPin.length !== 4) return showToast('أدخل 4 أرقام'); const h = await hashPin(newPin); localStorage.setItem('masroufati_pin_hash', h); setPinHash(h); setNewPin(''); showToast('تم تفعيل القفل'); }}>حفظ القفل</button>
+                {pinHash && <button type="button" className="btn-sm btn-edit" onClick={() => setLocked(true)}>قفل الآن</button>}
                 {pinHash && <button type="button" className="btn-sm btn-del" onClick={() => { localStorage.removeItem('masroufati_pin_hash'); localStorage.removeItem('masroufati_bio_enabled'); setPinHash(''); setBioEnabled(false); showToast('تم إلغاء القفل'); }}>إلغاء القفل</button>}
               </div>
               {pinHash && <label className="notify-check"><input type="checkbox" checked={bioEnabled} onChange={(e) => { const v = e.target.checked; setBioEnabled(v); localStorage.setItem('masroufati_bio_enabled', v ? '1' : '0'); }} /><span>تفعيل الفتح بالبصمة</span></label>}
