@@ -53,13 +53,7 @@ export default function App() {
   const [accCurrency, setAccCurrency] = useState(currencies[0]);
   const [accPhone, setAccPhone] = useState('');
 
-    useEffect(() => {
-    const onVis = () => {
-      if (document.hidden && !window.__skipAutoLock && localStorage.getItem('masroufati_auth_v1')) setLocked(true);
-    };
-    document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
-  }, []);
+  
   useEffect(() => { localStorage.setItem('masroufati_accounts_v1', JSON.stringify(accounts)); }, [accounts]);
   useEffect(() => { localStorage.setItem('masroufati_tx_v1', JSON.stringify(transactions)); }, [transactions]);
   useEffect(() => { localStorage.setItem('masroufati_debts_v1', JSON.stringify(debts)); }, [debts]);
