@@ -14,13 +14,13 @@ export async function hashPin(pin) {
 export async function tryBiometricAuth() {
   if (!Capacitor.isNativePlatform()) return false;
   try {
-    const avail = await NativeBiometric.isAvailable();
+    const avail = await NativeBiometric.isAvailable({ useFallback: true });
     if (!avail.isAvailable) return false;
     await NativeBiometric.verifyIdentity({
       reason: 'فتح تطبيق مصروفاتي',
       title: 'التحقق الأمني',
-      subtitle: 'استخدم البصمة للدخول إلى بياناتك المالية',
-      negativeButtonText: 'استخدام الرقم السري'
+      subtitle: 'استخدم بصمة الإصبع أو بصمة الوجه للدخول',
+      negativeButtonText: 'استخدام كلمة المرور'
     });
     return true;
   } catch { return false; }

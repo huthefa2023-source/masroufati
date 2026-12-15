@@ -42,11 +42,11 @@ export default function LockScreen({ authData, onSaveAuth, onUnlock }) {
         <p>{isSetup ? 'أنشئ اسم مستخدم وكلمة مرور لحماية تطبيق مصروفاتي' : 'أدخل بياناتك أو استخدم البصمة للدخول'}</p>
         <div className="field"><label>اسم المستخدم</label><input value={user} onChange={(e) => setUser(e.target.value)} placeholder="اكتب اسم المستخدم" /></div>
         <div className="field"><label>كلمة المرور</label><input type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="••••••••" /></div>
-        {isSetup && <label className="notify-check"><input type="checkbox" checked={useBio} onChange={(e) => setUseBio(e.target.checked)} /><span>تفعيل الدخول بالبصمة أيضاً</span></label>}
+        {isSetup && <label className="notify-check"><input type="checkbox" checked={useBio} onChange={(e) => setUseBio(e.target.checked)} /><span>تفعيل الدخول بالبصمة / الوجه أيضاً</span></label>}
         {err && <div className="lock-err">{err}</div>}
         <button type="submit" className="full-submit-btn btn-income">{isSetup ? 'حفظ والدخول' : 'دخول'}</button>
         {!isSetup && authData?.bioEnabled && (
-          <button type="button" className="full-submit-btn btn-bio" onClick={runBio}>الدخول بالبصمة</button>
+          <button type="button" className="full-submit-btn btn-bio" onClick={runBio}>الدخول بالبصمة / الوجه</button>
         )}
       </form>
     </div>
