@@ -270,3 +270,4 @@ th { background: #f8fafc; }
 .settings-wrap .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .settings-wrap .field label { font-size: 13px; font-weight: 700; color: #334155; }
 .settings-wrap .field input { width: 100%; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 15px; box-sizing: border-box; background: #fff; }
+.btn-bio { background: #0f172a; margin-top: 8px; } .lock-card { text-align: right !important; } .lock-icon, .lock-card h2, .lock-card p { text-align: center; }

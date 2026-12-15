@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
 import { hashPin, tryBiometricAuth } from '../utils/securityAndNotify';
 
-export default function LockScreen({ pinHash, bioEnabled, onUnlock }) {
-  const [pin, setPin] = useState('');
+export default function LockScreen({ authData, onSaveAuth, onUnlock }) {
+  const isSetup = !authData;
+  const [user, setUser] = useState(authData?.username || '');
+  const [pass, setPass] = useState('');
+  const [useBio, setUseBio] = useState(true);
   const [err, setErr] = useState('');
 
   const runBio = async () => {
@@ -11,38 +14,41 @@ export default function LockScreen({ pinHash, bioEnabled, onUnlock }) {
   };
 
   useEffect(() => {
-    if (bioEnabled) runBio();
-  }, [bioEnabled]);
+    if (!isSetup && authData?.bioEnabled) runBio();
+  }, [isSetup]);
 
-  const press = async (digit) => {
-    if (pin.length >= 4) return;
-    const next = pin + digit;
-    setPin(next); setErr('');
-    if (next.length === 4) {
-      const h = await hashPin(next);
-      if (h === pinHash) onUnlock();
-      else { setErr('الرقم السري غير صحيح'); setPin(''); }
+  const submit = async (e) => {
+    e.preventDefault();
+    setErr('');
+    if (!user.trim() || !pass.trim()) return setErr('أدخل اسم المستخدم وكلمة المرور');
+    const h = await hashPin(pass.trim());
+    if (isSetup) {
+      const next = { username: user.trim(), passHash: h, bioEnabled: useBio };
+      localStorage.setItem('masroufati_auth_v1', JSON.stringify(next));
+      onSaveAuth(next);
+      onUnlock();
+    } else if (user.trim() === authData.username && h === authData.passHash) {
+      onUnlock();
+    } else {
+      setErr('اسم المستخدم أو كلمة المرور غير صحيحة');
     }
   };
 
   return (
     <div className="lock-screen" dir="rtl">
-      <div className="lock-card">
-        <div className="lock-icon">🔒</div>
-        <h2>مصروفاتي مقفل</h2>
-        <p>أدخل الرقم السري المكون من 4 أرقام</p>
-        <div className="pin-dots">{[0, 1, 2, 3].map((i) => <span key={i} className={`pin-dot ${i < pin.length ? 'filled' : ''}`} />)}</div>
+      <form className="lock-card debt-form" onSubmit={submit}>
+        <div className="lock-icon">🔐</div>
+        <h2>{isSetup ? 'إعداد حساب الدخول' : 'تسجيل الدخول'}</h2>
+        <p>{isSetup ? 'أنشئ اسم مستخدم وكلمة مرور لحماية تطبيق مصروفاتي' : 'أدخل بياناتك أو استخدم البصمة للدخول'}</p>
+        <div className="field"><label>اسم المستخدم</label><input value={user} onChange={(e) => setUser(e.target.value)} placeholder="اكتب اسم المستخدم" /></div>
+        <div className="field"><label>كلمة المرور</label><input type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="••••••••" /></div>
+        {isSetup && <label className="notify-check"><input type="checkbox" checked={useBio} onChange={(e) => setUseBio(e.target.checked)} /><span>تفعيل الدخول بالبصمة أيضاً</span></label>}
         {err && <div className="lock-err">{err}</div>}
-        <div className="pin-pad">
-          {['1','2','3','4','5','6','7','8','9', bioEnabled ? '👆' : '', '0', '⌫'].map((k, idx) => (
-            <button key={idx} type="button" className="pin-key" disabled={!k} onClick={() => {
-              if (k === '⌫') setPin(pin.slice(0, -1));
-              else if (k === '👆') runBio();
-              else if (k) press(k);
-            }}>{k}</button>
-          ))}
-        </div>
-      </div>
+        <button type="submit" className="full-submit-btn btn-income">{isSetup ? 'حفظ والدخول' : 'دخول'}</button>
+        {!isSetup && authData?.bioEnabled && (
+          <button type="button" className="full-submit-btn btn-bio" onClick={runBio}>الدخول بالبصمة</button>
+        )}
+      </form>
     </div>
   );
 }

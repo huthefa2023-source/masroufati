@@ -33,10 +33,10 @@ export default function App() {
   const [heroCurrency, setHeroCurrency] = useState(currencies[0]);
   const [toastMsg, setToastMsg] = useState('');
   const [confirmDialog, setConfirmDialog] = useState(null);
-  const [pinHash, setPinHash] = useState(() => localStorage.getItem('masroufati_pin_hash') || '');
-  const [bioEnabled, setBioEnabled] = useState(() => localStorage.getItem('masroufati_bio_enabled') === '1');
-  const [locked, setLocked] = useState(() => Boolean(localStorage.getItem('masroufati_pin_hash')));
-  const [newPin, setNewPin] = useState('');
+  const [authData, setAuthData] = useState(() => safeParseLS('masroufati_auth_v1', null));
+  const [locked, setLocked] = useState(true);
+  const [editUser, setEditUser] = useState(() => safeParseLS('masroufati_auth_v1', null)?.username || '');
+  const [editPass, setEditPass] = useState('');
   const [showBackupAlert, setShowBackupAlert] = useState(() => localStorage.getItem('masroufati_hide_backup_alert') !== '1');
 
   const [editingTxId, setEditingTxId] = useState(null);
@@ -55,7 +55,7 @@ export default function App() {
 
     useEffect(() => {
     const onVis = () => {
-      if (document.hidden && localStorage.getItem('masroufati_pin_hash')) setLocked(true);
+      if (document.hidden && localStorage.getItem('masroufati_auth_v1')) setLocked(true);
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
@@ -190,7 +190,7 @@ export default function App() {
   const usedCurrencies = [...new Set([heroCurrency, ...accounts.map((a) => a.currency)])];
 
   return (
-    <ErrorBoundary><ErrorBoundary>{locked && pinHash ? <LockScreen pinHash={pinHash} bioEnabled={bioEnabled} onUnlock={() => setLocked(false)} /> : <div className="app-shell" dir="rtl">
+    <ErrorBoundary><ErrorBoundary>{locked ? <LockScreen authData={authData} onSaveAuth={(d) => { setAuthData(d); setEditUser(d.username); }} onUnlock={() => setLocked(false)} /> : <div className="app-shell" dir="rtl">
       <header className="top-appbar no-print">
         <div className="top-appbar-center"><h1>مصروفاتي</h1></div>
       </header>
@@ -285,14 +285,14 @@ export default function App() {
         {!activeModal && activeTab === 'settings' && (
           <div className="settings-wrap">
             <div className="card">
-              <h3 className="card-title">الأمان وقفل التطبيق (PIN والبصمة)</h3>
-              <div className="field"><label>{pinHash ? 'تغيير الرقم السري (4 أرقام)' : 'تعيين رقم سري (4 أرقام)'}</label><input type="password" inputMode="numeric" maxLength={4} value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/[^0-9]/g, ''))} placeholder="****" /></div>
+              <h3 className="card-title">بيانات الدخول والبصمة</h3>
+              <div className="field"><label>اسم المستخدم</label><input value={editUser} onChange={(e) => setEditUser(e.target.value)} placeholder="اسم المستخدم" /></div>
+              <div className="field"><label>كلمة المرور الجديدة</label><input type="password" value={editPass} onChange={(e) => setEditPass(e.target.value)} placeholder="اكتب كلمة مرور جديدة" /></div>
+              <label className="notify-check"><input type="checkbox" checked={Boolean(authData?.bioEnabled)} onChange={(e) => { const next = { ...(authData || {}), bioEnabled: e.target.checked }; setAuthData(next); localStorage.setItem('masroufati_auth_v1', JSON.stringify(next)); }} /><span>تفعيل الدخول بالبصمة</span></label>
               <div className="debt-actions-row">
-                <button type="button" className="btn-sm btn-teal" onClick={async () => { if (newPin.length !== 4) return showToast('أدخل 4 أرقام'); const h = await hashPin(newPin); localStorage.setItem('masroufati_pin_hash', h); setPinHash(h); setNewPin(''); showToast('تم تفعيل القفل'); }}>حفظ القفل</button>
-                {pinHash && <button type="button" className="btn-sm btn-edit" onClick={() => setLocked(true)}>قفل الآن</button>}
-                {pinHash && <button type="button" className="btn-sm btn-del" onClick={() => { localStorage.removeItem('masroufati_pin_hash'); localStorage.removeItem('masroufati_bio_enabled'); setPinHash(''); setBioEnabled(false); showToast('تم إلغاء القفل'); }}>إلغاء القفل</button>}
+                <button type="button" className="btn-sm btn-teal" onClick={async () => { if (!editUser.trim() || !editPass.trim()) return showToast('أدخل الاسم وكلمة المرور'); const next = { username: editUser.trim(), passHash: await hashPin(editPass.trim()), bioEnabled: Boolean(authData?.bioEnabled) }; setAuthData(next); localStorage.setItem('masroufati_auth_v1', JSON.stringify(next)); setEditPass(''); showToast('تم تحديث بيانات الدخول'); }}>حفظ التعديل</button>
+                <button type="button" className="btn-sm btn-del" onClick={() => setLocked(true)}>تسجيل الخروج</button>
               </div>
-              {pinHash && <label className="notify-check"><input type="checkbox" checked={bioEnabled} onChange={(e) => { const v = e.target.checked; setBioEnabled(v); localStorage.setItem('masroufati_bio_enabled', v ? '1' : '0'); }} /><span>تفعيل الفتح بالبصمة</span></label>}
             </div>
             <div className="card">
               <h3 className="card-title">النسخ الاحتياطي والاستعادة</h3>
