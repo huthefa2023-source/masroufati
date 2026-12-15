@@ -96,7 +96,8 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
   const saveDebt = (e) => {
     e.preventDefault();
     const amt = parseFloat(form.amount);
-    if (!form.person.trim() || isNaN(amt) || amt <= 0) return;
+    if (!form.person.trim()) return alert('يرجى إدخال اسم الشخص / الجهة');
+    if (isNaN(amt) || amt <= 0) return alert('يرجى إدخال مبلغ صحيح أكبر من 0');
     const cur = form.currency.trim() || 'ريال يمني (YER)';
     if (!currencies.includes(cur)) setCurrencies([...currencies, cur]);
     const prev = editingId ? debts.find((x) => x.id === editingId) : null;
@@ -105,7 +106,7 @@ export default function DebtsView({ debts, setDebts, currencies, setCurrencies }
     if (editingId) {
       setDebts(debts.map((d) => d.id === editingId ? { ...d, ...form, person: form.person.trim(), currency: cur, amount: amt } : d));
     } else {
-      setDebts([item, ...debts]);
+      setDebts((prevList) => [item, ...prevList]);
     }
     syncDebtNotification(item);
     if (notifyOnSave) sendWA(item);
