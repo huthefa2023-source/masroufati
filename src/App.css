@@ -285,3 +285,30 @@ th { background: #f8fafc; }
 .budget-card { padding: 12px 14px !important; margin-bottom: 10px; }
 .budget-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
 .receipt-thumb { width: 80px; height: 80px; object-fit: cover; border-radius: 10px; margin-top: 8px; border: 1px solid #cbd5e1; }
+
+.tx-search-box { width: 100%; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 14px; font-size: 14px; background: #fff; box-sizing: border-box; }
+.tx-card-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.tx-card-item { display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 13px 14px; cursor: pointer; box-shadow: 0 2px 6px rgba(15,23,42,0.03); }
+.tx-card-item:active { background: #f8fafc; transform: scale(0.99); }
+.tx-card-right { display: flex; align-items: center; gap: 12px; }
+.tx-icon-badge { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.tx-ic-in { background: #dcfce7; color: #15803d; }
+.tx-ic-out { background: #fee2e2; color: #b91c1c; }
+.tx-card-title { font-size: 14.5px; color: #0f172a; display: block; }
+.tx-card-sub { font-size: 12.5px; color: #64748b; margin-top: 2px; }
+.tx-card-date { font-size: 11.5px; color: #94a3b8; margin-top: 2px; }
+.tx-card-amt { font-size: 15px; font-weight: 800; text-align: left; white-space: nowrap; }
+.tx-card-amt small { font-size: 10.5px; font-weight: 600; display: block; opacity: 0.85; }
+.btn-pdf-solid { background: #dc2626; color: #fff; font-weight: 700; }
+.sheet-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.52); display: flex; align-items: flex-end; justify-content: center; z-index: 1000; }
+.sheet-box { width: 100%; max-width: 520px; background: #fff; border-radius: 24px 24px 0 0; padding: 20px 18px 24px; box-shadow: 0 -10px 30px rgba(0,0,0,0.18); }
+.sheet-hdr { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
+.sheet-hdr h3 { margin: 0; font-size: 17px; color: #0f172a; }
+.sheet-amt { font-size: 18px; font-weight: 800; text-align: left; }
+.sheet-amt small { font-size: 11px; font-weight: 600; }
+.sheet-body { padding: 14px 2px; display: flex; flex-direction: column; gap: 9px; font-size: 14px; color: #334155; }
+.sheet-body p { margin: 0; }
+.sheet-body span { color: #64748b; }
+.sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.sheet-btn-edit { background: #0f766e; color: #fff; border: none; border-radius: 14px; padding: 13px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.sheet-btn-del { background: #fff; color: #dc2626; border: 1.5px solid #fecaca; border-radius: 14px; padding: 13px; font-size: 15px; font-weight: 700; cursor: pointer; }
