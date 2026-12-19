@@ -13,6 +13,7 @@ import LockScreen from './components/LockScreen';
 import { hashPin } from './utils/securityAndNotify';
 import { uid, safeParseLS, getAccountStats as calcAccStats, calcHeroStats, validateBackupPayload, utf8ToBase64 } from './utils/ledgerCore';
 import { compressReceiptImage } from './utils/imageHelper';
+import { initAdsAndBanner } from './utils/admobHelper';
 import { loadOrMigrateSqlite, saveAccountsSql, saveTransactionsSql, saveDebtsSql, saveKvSql } from './utils/sqliteStore';
 import './App.css';
 
@@ -207,7 +208,7 @@ export default function App() {
   const usedCurrencies = [...new Set([heroCurrency, ...accounts.map((a) => a.currency)])];
 
   return (
-    <ErrorBoundary><ErrorBoundary>{locked && <LockScreen authData={authData} onSaveAuth={(d) => { setAuthData(d); setEditUser(d.username); }} onUnlock={() => setLocked(false)} />}<div className="app-shell" dir="rtl">
+    <ErrorBoundary><ErrorBoundary>{locked && <LockScreen authData={authData} onSaveAuth={(d) => { setAuthData(d); setEditUser(d.username); }} onUnlock={() => { setLocked(false); initAdsAndBanner(); }} />}<div className="app-shell" dir="rtl">
       <header className="top-appbar no-print">
         <div className="top-appbar-center"><h1>مصروفاتي</h1></div>
       </header>

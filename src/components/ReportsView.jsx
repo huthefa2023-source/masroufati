@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { exportAccountExcel, exportAccountPdf } from '../utils/nativeExport';
 import AnalyticsCard from './AnalyticsCard';
+import { showInterstitialSmart } from '../utils/admobHelper';
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
@@ -92,11 +93,11 @@ export default function ReportsView({
   });
 
   const handleExcel = async () => {
-    try { await exportAccountExcel(activeAcc, filteredTx); showToast('تم تجهيز ملف Excel'); }
+    try { await exportAccountExcel(activeAcc, filteredTx); showToast('تم تجهيز ملف Excel'); showInterstitialSmart(); }
     catch { showToast('تعذر تصدير Excel'); }
   };
   const handlePdf = async () => {
-    try { await exportAccountPdf(activeAcc, stats, filteredTx); showToast('تم تجهيز ملف PDF'); }
+    try { await exportAccountPdf(activeAcc, stats, filteredTx); showToast('تم تجهيز ملف PDF'); showInterstitialSmart(); }
     catch { showToast('تعذر تصدير PDF'); }
   };
   const handleWA = () => {
