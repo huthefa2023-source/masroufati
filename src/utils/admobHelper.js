@@ -1,11 +1,10 @@
 import { Capacitor } from '@capacitor/core';
 
-// معرّفات Google التجريبية — استبدلها بمعرّفات حسابك في AdMob قبل النشر على Google Play
 const AD_CONFIG = {
   bannerId: 'ca-app-pub-3940256099942544/9214589741',
   interstitialId: 'ca-app-pub-3940256099942544/1033173712',
   isTesting: true,
-  minGapMs: 180000 // 3 دقائق بين كل إعلان كامل وآخر
+  minGapMs: 180000
 };
 
 let initialized = false;
@@ -14,7 +13,10 @@ let lastInterstitialAt = 0;
 export async function initAdsAndBanner() {
   if (!Capacitor.isNativePlatform() || initialized) return;
   try {
-    const { AdMob, BannerAdSize, BannerAdPosition } = await import('@capacitor-community/admob');
+    const { AdMob, BannerAdSize, BannerAdPosition, BannerAdPluginEvents } = await import('@capacitor-community/admob');
+    await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, (err) => {
+      alert('فشل تحميل إعلان البانر: ' + JSON.stringify(err));
+    });
     await AdMob.initialize();
     initialized = true;
     await AdMob.showBanner({
@@ -25,7 +27,7 @@ export async function initAdsAndBanner() {
       isTesting: AD_CONFIG.isTesting
     });
   } catch (err) {
-    console.warn('AdMob init skipped:', err);
+    alert('خطأ AdMob: ' + (err?.message || JSON.stringify(err)));
   }
 }
 
@@ -39,6 +41,6 @@ export async function showInterstitialSmart() {
     await AdMob.showInterstitial();
     lastInterstitialAt = Date.now();
   } catch (err) {
-    console.warn('Interstitial skipped:', err);
+    alert('خطأ الإعلان البيني: ' + (err?.message || JSON.stringify(err)));
   }
 }
