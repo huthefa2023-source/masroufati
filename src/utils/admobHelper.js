@@ -13,10 +13,7 @@ let lastInterstitialAt = 0;
 export async function initAdsAndBanner() {
   if (!Capacitor.isNativePlatform() || initialized) return;
   try {
-    const { AdMob, BannerAdSize, BannerAdPosition, BannerAdPluginEvents } = await import('@capacitor-community/admob');
-    await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, (err) => {
-      alert('فشل تحميل إعلان البانر: ' + JSON.stringify(err));
-    });
+    const { AdMob, BannerAdSize, BannerAdPosition } = await import('@capacitor-community/admob');
     await AdMob.initialize();
     initialized = true;
     await AdMob.showBanner({
@@ -27,7 +24,7 @@ export async function initAdsAndBanner() {
       isTesting: AD_CONFIG.isTesting
     });
   } catch (err) {
-    alert('خطأ AdMob: ' + (err?.message || JSON.stringify(err)));
+    console.warn('AdMob init skipped:', err);
   }
 }
 
@@ -41,6 +38,6 @@ export async function showInterstitialSmart() {
     await AdMob.showInterstitial();
     lastInterstitialAt = Date.now();
   } catch (err) {
-    alert('خطأ الإعلان البيني: ' + (err?.message || JSON.stringify(err)));
+    console.warn('Interstitial skipped:', err);
   }
 }
