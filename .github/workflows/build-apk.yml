@@ -15,7 +15,7 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: npx cap sync android
-      - run: find node_modules -name build.gradle -exec sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' {} + && sed -i '/apply plugin.*kotlin-android/d' node_modules/@capacitor-community/admob/android/build.gradle && chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - run: find node_modules -name build.gradle -exec sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' {} + && chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: masroufati-apk
