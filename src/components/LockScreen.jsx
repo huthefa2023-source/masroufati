@@ -39,7 +39,7 @@ export default function LockScreen({ authData, onSaveAuth, onUnlock }) {
       <form className="lock-card debt-form" onSubmit={submit}>
         <div className="lock-icon">🔐</div>
         <h2>{isSetup ? 'إعداد حساب الدخول' : 'تسجيل الدخول'}</h2>
-        <p>{isSetup ? 'أنشئ اسم مستخدم وكلمة مرور لحماية تطبيق مصروفاتي' : 'أدخل بياناتك أو استخدم البصمة للدخول'}</p>
+        <p>{isSetup ? 'أنشئ اسم مستخدم وكلمة مرور لحماية تطبيق صرفيتك' : 'أدخل بياناتك أو استخدم البصمة للدخول'}</p>
         <div className="field"><label>اسم المستخدم</label><input value={user} onChange={(e) => setUser(e.target.value)} placeholder="اكتب اسم المستخدم" /></div>
         <div className="field"><label>كلمة المرور</label><input type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="••••••••" /></div>
         {isSetup && <label className="notify-check"><input type="checkbox" checked={useBio} onChange={(e) => setUseBio(e.target.checked)} /><span>تفعيل الدخول بالبصمة / الوجه أيضاً</span></label>}

@@ -9,7 +9,7 @@ export default function AboutView() {
             <path d="M6.5 9.5h5" stroke="#ccfbf1" strokeWidth="2" strokeLinecap="round" />
           </svg>
         </div>
-        <h2>تطبيق مصروفاتي</h2>
+        <h2>تطبيق صرفيتك</h2>
         <span className="version-badge">الإصدار 1.0 • نظام محاسبي مبسط</span>
         <p>
           نظام ذكي وسريع لإدارة الحسابات الشخصية والتجارية، متابعة الدخل والخرج، وتفصيل المصادر والعملات مع تقارير احترافية فورية.

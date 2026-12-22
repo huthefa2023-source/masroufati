@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">مصروفاتي</string>
-    <string name="title_activity_main">مصروفاتي</string>
+    <string name="app_name">صرفيتك</string>
+    <string name="title_activity_main">صرفيتك</string>
     <string name="package_name">com.huzaifa.masroufati</string>
     <string name="custom_url_scheme">com.huzaifa.masroufati</string>
     <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>

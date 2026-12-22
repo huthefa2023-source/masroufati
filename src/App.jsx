@@ -111,7 +111,7 @@ export default function App() {
       if (Capacitor.isNativePlatform()) {
         const b64 = utf8ToBase64(jsonStr);
         const res = await Filesystem.writeFile({ path: fileName, data: b64, directory: Directory.Cache });
-        await Share.share({ title: 'نسخة احتياطية - مصروفاتي', url: res.uri });
+        await Share.share({ title: 'نسخة احتياطية - صرفيتك', url: res.uri });
         showToast('اختر مكان حفظ أو مشاركة النسخة');
       } else {
         const a = document.createElement('a');
@@ -210,7 +210,7 @@ export default function App() {
   return (
     <ErrorBoundary><ErrorBoundary>{locked && <LockScreen authData={authData} onSaveAuth={(d) => { setAuthData(d); setEditUser(d.username); }} onUnlock={() => { setLocked(false); initAdsAndBanner(); }} />}<div className="app-shell" dir="rtl">
       <header className="top-appbar no-print">
-        <div className="top-appbar-center"><h1>مصروفاتي</h1></div>
+        <div className="top-appbar-center"><h1>صرفيتك</h1></div>
       </header>
       {toastMsg && <div className="toast show no-print">{toastMsg}</div>}
       <BackupAlertModal open={showBackupAlert} onBackup={exportBackup} onClose={() => setShowBackupAlert(false)} />

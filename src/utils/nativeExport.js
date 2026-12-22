@@ -63,9 +63,9 @@ export async function exportAccountPdf(acc, stats, txs) {
       .r-ftr{display:flex;justify-content:space-between;border-top:1px solid #94a3b8;margin-top:24px;padding-top:6px;font-size:10px;color:#475569}
     </style>
     <div class="r-hdr">
-      <div><b>تطبيق مصروفاتي</b><br/>المهندس حذيفة اليوسفي<br/>Huthefa2023@gmail.com</div>
+      <div><b>تطبيق صرفيتك</b><br/>المهندس حذيفة اليوسفي<br/>Huthefa2023@gmail.com</div>
       <div style="text-align:center"><div style="width:46px;height:46px;border-radius:12px;background:#0f766e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;margin:0 auto">م</div></div>
-      <div style="text-align:left"><b>Masroufati App</b><br/>Eng. Huzaifa Al-Yousifi<br/>Huthefa2023@gmail.com</div>
+      <div style="text-align:left"><b>Sarfiatak App</b><br/>Eng. Huzaifa Al-Yousifi<br/>Huthefa2023@gmail.com</div>
     </div>
     <div class="r-title">كشف حساب - ${esc(acc.name)} (${esc(acc.currency)})</div>
     <table class="r-tbl">
@@ -76,7 +76,7 @@ export async function exportAccountPdf(acc, stats, txs) {
         <tr><td colspan="2" style="color:#1e3a8a;font-weight:800">الرصيد الإجمالي - ${statusLbl}</td><td colspan="4" style="background:${netBg};font-weight:800">${fmt(stats.net)} ${esc(acc.currency)}</td></tr>
       </tbody>
     </table>
-    <div class="r-ftr"><span>تطبيق مصروفاتي</span><span>1 / 1</span><span>${today}</span></div>`;
+    <div class="r-ftr"><span>تطبيق صرفيتك</span><span>1 / 1</span><span>${today}</span></div>`;
   document.body.appendChild(wrap);
   try {
     const canvas = await html2canvas(wrap, { scale: 2, backgroundColor: '#ffffff' });
@@ -124,7 +124,7 @@ export async function exportDebtsPdf(debts) {
   }).join('');
   wrap.innerHTML = `
     <style>.r-tbl{width:100%;border-collapse:collapse;font-size:11.5px;text-align:center}.r-tbl th,.r-tbl td{border:1px solid #64748b;padding:7px 5px}.r-tbl th{background:#cbd5e1;color:#1e3a8a}</style>
-    <div style="text-align:center;color:#0f766e;font-size:17px;font-weight:800;margin-bottom:12px">تقرير الديون الشامل - تطبيق مصروفاتي</div>
+    <div style="text-align:center;color:#0f766e;font-size:17px;font-weight:800;margin-bottom:12px">تقرير الديون الشامل - تطبيق صرفيتك</div>
     <table class="r-tbl"><thead><tr><th>التاريخ</th><th>الشخص</th><th>النوع</th><th>المبلغ</th><th>المسدد</th><th>المتبقي</th><th>الاستحقاق</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="7">لا توجد ديون</td></tr>'}</tbody></table>`;
   document.body.appendChild(wrap);
   try {

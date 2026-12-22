@@ -17,7 +17,7 @@ export async function tryBiometricAuth() {
     const avail = await NativeBiometric.isAvailable({ useFallback: true });
     if (!avail.isAvailable) return false;
     await NativeBiometric.verifyIdentity({
-      reason: 'فتح تطبيق مصروفاتي',
+      reason: 'فتح تطبيق صرفيتك',
       title: 'التحقق الأمني',
       subtitle: 'استخدم بصمة الإصبع أو بصمة الوجه للدخول',
       negativeButtonText: 'استخدام كلمة المرور'
