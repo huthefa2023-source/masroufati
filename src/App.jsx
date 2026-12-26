@@ -210,7 +210,13 @@ export default function App() {
   return (
     <ErrorBoundary><ErrorBoundary>{locked && <LockScreen authData={authData} onSaveAuth={(d) => { setAuthData(d); setEditUser(d.username); }} onUnlock={() => { setLocked(false); initAdsAndBanner(); }} />}<div className="app-shell" dir="rtl">
       <header className="top-appbar no-print">
-        <div className="top-appbar-center"><h1>صرفيتك</h1></div>
+        <div className="top-appbar-inner">
+          <div className="brand">
+            <div className="brand-logo">ص</div>
+            <div className="brand-text"><h1>صرفيتك</h1><span>محاسبة شخصية • محلي آمن</span></div>
+          </div>
+          <div className="icon-pill">SQLite ✓</div>
+        </div>
       </header>
       {toastMsg && <div className="toast show no-print">{toastMsg}</div>}
       <BackupAlertModal open={showBackupAlert} onBackup={exportBackup} onClose={() => setShowBackupAlert(false)} />
