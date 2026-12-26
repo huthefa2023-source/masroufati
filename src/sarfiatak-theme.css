@@ -40,3 +40,41 @@ html, body { direction:rtl; background:var(--sf-bg)!important; color:#0f172a; -w
 .bottom-nav { background:rgba(255,255,255,.96)!important; backdrop-filter:blur(12px); border-top:1px solid var(--sf-bd)!important; box-shadow:0 -6px 20px rgba(15,23,42,.06)!important; padding:8px 6px calc(10px + env(safe-area-inset-bottom,0px))!important; }
 .bottom-tab { border-radius:12px!important; transition:background .15s,color .15s; }
 .bottom-tab.active { color:var(--sf-p)!important; background:var(--sf-soft)!important; font-weight:800!important; }
+
+/* === إصلاح تخطيط الرئيسية لتطابق المعاينة === */
+.hero-card { padding: 18px 18px 16px !important; border-radius: 22px !important; }
+.hero-top { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important; margin-bottom: 4px !important; }
+.hero-label { font-size: 13px !important; opacity: 0.9 !important; font-weight: 600 !important; }
+.hero-balance { display: block !important; width: 100% !important; font-size: 2.15rem !important; font-weight: 800 !important; line-height: 1.2 !important; margin: 6px 0 14px !important; text-align: right !important; letter-spacing: -0.5px !important; }
+.hero-divider { display: none !important; }
+.hero-sub { font-size: 11.5px !important; opacity: 0.8 !important; margin-bottom: 8px !important; }
+.hero-kpis { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; margin-top: 8px !important; }
+.hero-kpi { padding: 10px 12px !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 4px !important; }
+.hero-kpi strong, .hero-kpi b { font-size: 1.05rem !important; font-weight: 800 !important; }
+
+/* كبسولتان أنيقتان عائمتان فوق الشريط السفلي */
+.floating-pills {
+  position: fixed !important;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  width: auto !important;
+  display: flex !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  z-index: 35 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.floating-pills .pill-action {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 118px !important;
+  padding: 11px 22px !important;
+  font-size: 14px !important;
+  border-radius: 999px !important;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22) !important;
+}
+.bottom-tab { margin: 0 4px !important; padding: 6px 4px !important; }
+.bottom-tab.active { border-radius: 14px !important; }
