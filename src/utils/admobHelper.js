@@ -1,43 +1,56 @@
 import { Capacitor } from '@capacitor/core';
+import {
+  AdMob,
+  AdmobConsentStatus,
+  BannerAdPosition,
+  BannerAdSize,
+} from '@capacitor-community/admob';
 
-const AD_CONFIG = {
-  bannerId: 'ca-app-pub-3940256099942544/9214589741',
-  interstitialId: 'ca-app-pub-3940256099942544/1033173712',
-  isTesting: true,
-  minGapMs: 180000
-};
+// بدّل إلى false بعد وضع معرّفاتك الحقيقية من لوحة تحكم AdMob
+const IS_TESTING = true;
+const BANNER_ID = 'ca-app-pub-3940256099942544/9214589741';
+const INTERSTITIAL_ID = 'ca-app-pub-3940256099942544/1033173712';
+const COOLDOWN_MS = 3 * 60 * 1000;
 
 let initialized = false;
-let lastInterstitialAt = 0;
+let lastInterstitial = 0;
 
 export async function initAdsAndBanner() {
-  if (!Capacitor.isNativePlatform() || initialized) return;
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
   try {
-    const { AdMob, BannerAdSize, BannerAdPosition } = await import('@capacitor-community/admob');
-    await AdMob.initialize();
-    initialized = true;
+    if (!initialized) {
+      try {
+        const consent = await AdMob.requestConsentInfo();
+        if (consent?.isConsentFormAvailable && consent?.status === AdmobConsentStatus.REQUIRED) {
+          await AdMob.showConsentForm();
+        }
+      } catch {
+        // تجاهل آمن في حال انقطاع الاتصال أو حجب خوادم الإعلانات
+      }
+      await AdMob.initialize({ initializeForTesting: IS_TESTING });
+      initialized = true;
+    }
     await AdMob.showBanner({
-      adId: AD_CONFIG.bannerId,
+      adId: BANNER_ID,
       adSize: BannerAdSize.ADAPTIVE_BANNER,
       position: BannerAdPosition.BOTTOM_CENTER,
-      margin: 62,
-      isTesting: AD_CONFIG.isTesting
+      margin: 0,
+      isTesting: IS_TESTING,
     });
-  } catch (err) {
-    console.warn('AdMob init skipped:', err);
+  } catch {
+    // لا نُظهر أي خطأ يربك المستخدم
   }
 }
 
 export async function showInterstitialSmart() {
-  if (!Capacitor.isNativePlatform()) return;
-  if (Date.now() - lastInterstitialAt < AD_CONFIG.minGapMs) return;
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
+  if (Date.now() - lastInterstitial < COOLDOWN_MS) return;
   try {
-    const { AdMob } = await import('@capacitor-community/admob');
-    if (!initialized) { await AdMob.initialize(); initialized = true; }
-    await AdMob.prepareInterstitial({ adId: AD_CONFIG.interstitialId, isTesting: AD_CONFIG.isTesting });
+    if (!initialized) await initAdsAndBanner();
+    await AdMob.prepareInterstitial({ adId: INTERSTITIAL_ID, isTesting: IS_TESTING });
     await AdMob.showInterstitial();
-    lastInterstitialAt = Date.now();
-  } catch (err) {
-    console.warn('Interstitial skipped:', err);
+    lastInterstitial = Date.now();
+  } catch {
+    // تجاهل آمن
   }
 }

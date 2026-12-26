@@ -1,5 +1,10 @@
-name: Build Masroufati APK
-on: [push, workflow_dispatch]
+name: Build Android AAB & APK (Sarfiatak)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -7,16 +12,49 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: '24'
       - uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 21
-      - run: npm install
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
       - run: npm run build
       - run: npx cap sync android
-      - run: find node_modules -name build.gradle -exec sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' {} + && chmod +x android/gradlew && cd android && ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
+      - name: AGP 9 proguard compatibility
+        run: sed -i 's/proguard-android\.txt/proguard-android-optimize.txt/g' android/app/build.gradle
+      - id: ks
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release.jks
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ks.outputs.ok == 'true'
+        working-directory: android
+        env:
+          KEYSTORE_PATH: release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: chmod +x gradlew && ./gradlew bundleRelease assembleRelease --no-daemon
+      - if: steps.ks.outputs.ok == 'false'
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - if: steps.ks.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
         with:
-          name: masroufati-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: sarfiatak-google-play-aab
+          path: android/app/build/outputs/bundle/release/*.aab
+      - if: steps.ks.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sarfiatak-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
+      - if: steps.ks.outputs.ok == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sarfiatak-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
