@@ -231,15 +231,17 @@ export default function App() {
             <div className="hero-card">
               <div className="hero-top">
                 <span className="hero-label">الرصيد الحالي</span>
-                <strong className="hero-balance">{fmt(heroStats.net)}</strong>
                 {usedCurrencies.length > 1 ? (
                   <select className="hero-cur-select" value={heroCurrency} onChange={(e) => setHeroCurrency(e.target.value)}>
                     {usedCurrencies.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                 ) : <span className="hero-cur-tag">{heroCurrency}</span>}
               </div>
+              <strong className="hero-balance">{fmt(heroStats.net)}</strong>
+              <div style={{ display: "none" }}>
+              </div>
               <div className="hero-divider" />
-              <div className="hero-sub">ملخص الحسابات ({heroCurrency})</div>
+              <div className="hero-sub">ملخص الحسابات • {heroCurrency}</div>
               <div className="hero-kpis">
                 <div className="hero-kpi"><small>↙ إجمالي الدخل</small><strong>{fmt(heroStats.inc)}</strong></div>
                 <div className="hero-kpi"><small>↗ إجمالي المصروفات</small><strong>{fmt(heroStats.exp)}</strong></div>
@@ -262,7 +264,7 @@ export default function App() {
                 <h3>الحسابات</h3>
                 <button type="button" className="add-inline-btn" onClick={openNewAccountModal}>+ إضافة حساب</button>
               </div>
-              {accounts.length === 0 ? <div className="empty-state"><p>لا توجد حسابات بعد.</p><small>اضغط على "+ إضافة حساب" للبدء.</small></div> : (
+              {accounts.length === 0 ? <div className="empty-state"><p>لا توجد حسابات بعد.</p><button type="button" className="btn-teal" style={{ marginTop: 10, padding: "9px 20px", border: "none", cursor: "pointer" }} onClick={openNewAccountModal}>+ أنشئ أول حساب</button></div> : (
                 <div className="clients-list">
                   {accounts.map((acc) => {
                     const st = getAccountStats(acc.id);

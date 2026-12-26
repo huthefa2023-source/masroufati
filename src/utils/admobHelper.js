@@ -34,7 +34,7 @@ export async function initAdsAndBanner() {
       adId: BANNER_ID,
       adSize: BannerAdSize.ADAPTIVE_BANNER,
       position: BannerAdPosition.BOTTOM_CENTER,
-      margin: 0,
+      margin: 66,
       isTesting: IS_TESTING,
     });
   } catch {
