@@ -21,7 +21,7 @@ jobs:
       - run: npm run build
       - run: npx cap sync android
       - name: AGP 9 proguard compatibility
-        run: sed -i 's/proguard-android\.txt/proguard-android-optimize.txt/g' android/app/build.gradle
+        run: find android node_modules -name 'build.gradle' -type f -exec sed -i 's/proguard-android\.txt/proguard-android-optimize.txt/g' {} +
       - id: ks
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
