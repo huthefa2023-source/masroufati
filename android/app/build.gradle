@@ -10,7 +10,6 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 android {
     signingConfigs {
         release {
-            signingConfig signingConfigs.release
             def ks = System.getenv("KEYSTORE_PATH")
             if (ks != null && file(ks).exists()) {
                 storeFile file(ks)
@@ -37,6 +36,7 @@ android {
     }
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
