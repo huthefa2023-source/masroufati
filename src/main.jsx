@@ -9,3 +9,4 @@ createRoot(document.getElementById('root')).render(
     <ErrorBoundary><App /></ErrorBoundary>
   </StrictMode>,
 )
+import './sarfiatak-theme.css';
